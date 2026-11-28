@@ -1,0 +1,11 @@
+# Router admin credentials — never commit these.
+.env
+.env.*
+!.env.example
+
+# Editor / OS noise
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

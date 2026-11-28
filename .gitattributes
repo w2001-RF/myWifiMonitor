@@ -1,0 +1,6 @@
+# Normalize line endings. Scripts use LF; Windows batch files must stay CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=lf
+*.html text eol=lf
+*.md text eol=lf

@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi Monitor</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8; --surface: #ffffff; --surface-2: #f0f2f5; --border: #e3e6eb;
+  --text: #191919; --text-2: #666666; --text-3: #8a8a8a; --grid: #ececec; --axis: #d0d0d0;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --accent: #257de0;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-ink: #006c10; --warning-ink: #8a5a00; --serious-ink: #a84a1c; --critical-ink: #b42324;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 1px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text: #efefef; --text-2: #9c9c9c; --text-3: #7a7a7a; --grid: #2a2a2a; --axis: #3a3a3a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --accent: #338ced;
+    --good-ink: #4fd165; --warning-ink: #fbb315; --serious-ink: #f18a59; --critical-ink: #ff6b6b;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+  --text: #efefef; --text-2: #9c9c9c; --text-3: #7a7a7a; --grid: #2a2a2a; --axis: #3a3a3a;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --accent: #338ced;
+  --good-ink: #4fd165; --warning-ink: #fbb315; --serious-ink: #f18a59; --critical-ink: #ff6b6b;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+.bar { max-width: 1400px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { font-weight: 650; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.brand svg { color: var(--accent); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
+.muted { color: var(--text-2); }
+.small { font-size: 12px; }
+.spacer { flex: 1; }
+.auto-speed { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+.auto-speed input { margin: 0; cursor: pointer; }
+#autoSpeedEvery, #langSel { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; }
+#autoSpeedEvery:disabled { opacity: .5; }
+#langSel { min-width: 52px; }
+/* RTL (Arabic): flip text direction; keep numeric cells and charts readable. */
+[dir="rtl"] body { direction: rtl; }
+[dir="rtl"] .kv dt, [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+[dir="rtl"] th.num, [dir="rtl"] td.num { text-align: left; }
+[dir="rtl"] .mono, [dir="rtl"] input.mono, [dir="rtl"] textarea, [dir="rtl"] .v, [dir="rtl"] canvas { direction: ltr; }
+[dir="rtl"] .mono, [dir="rtl"] input.mono { text-align: right; }
+button, .btn { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+button:hover, .btn:hover { background: var(--surface-2); }
+button:disabled { opacity: .6; cursor: progress; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { filter: brightness(1.08); background: var(--accent); }
+main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 40px; display: grid; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; min-width: 0; }
+.card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.card h2 .sub { font-weight: 400; color: var(--text-2); font-size: 12px; }
+.grid { display: grid; gap: 16px; }
+.g-top { grid-template-columns: 320px 1fr; }
+.g-2 { grid-template-columns: 1fr 1fr; }
+.g-3-2 { grid-template-columns: 3fr 2fr; }
+@media (max-width: 1100px) { .g-top, .g-2, .g-3-2 { grid-template-columns: 1fr; } }
+
+.alerts { display: grid; gap: 8px; }
+.alert { border-radius: 10px; padding: 10px 14px; border: 1px solid; display: flex; gap: 10px; align-items: flex-start; background: var(--surface); }
+.alert.warn { border-color: var(--warning); }
+.alert.crit, .alert.bad { border-color: var(--critical); }
+.alert.ok { border-color: var(--good); }
+.alert b { display: block; }
+
+/* Health */
+.health { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ring { position: relative; width: 170px; height: 170px; }
+.ring svg { transform: rotate(-90deg); }
+.ring .val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .num { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.ring .lbl { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.parts { width: 100%; display: grid; gap: 7px; margin-top: 8px; }
+.part { display: grid; grid-template-columns: 112px 1fr 30px; align-items: center; gap: 8px; font-size: 12px; }
+.part .track { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.part .fill { display: block; height: 100%; border-radius: 3px; }
+.part .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+
+/* KPI tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1250px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.tile .k { font-size: 12px; color: var(--text-2); }
+.tile .v { font-size: 24px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v small { font-size: 13px; font-weight: 500; color: var(--text-2); margin-left: 3px; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+.status i { font-style: normal; display: inline-flex; width: 15px; height: 15px; border-radius: 50%; align-items: center; justify-content: center; font-size: 10px; color: #fff; }
+.st-good i { background: var(--good); } .st-good { color: var(--good-ink); }
+.st-warning i { background: var(--warning); color: #3a2a00; } .st-warning { color: var(--warning-ink); }
+.st-serious i { background: var(--serious); } .st-serious { color: var(--serious-ink); }
+.st-critical i { background: var(--critical); } .st-critical { color: var(--critical-ink); }
+.st-none i { background: var(--text-3); } .st-none { color: var(--text-2); }
+.tile .hint { font-size: 11px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Detail list */
+dl.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+dl.kv dt { color: var(--text-2); }
+dl.kv dd { margin: 0; word-break: break-all; font-variant-numeric: tabular-nums; }
+
+/* Recommendations */
+.recs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.recs li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 13px; }
+.recs li b { display: block; margin-bottom: 1px; }
+
+/* Filters */
+.filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 12px; background: var(--surface); }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--accent); color: #fff; }
+.stat-inline { font-size: 13px; color: var(--text-2); }
+.stat-inline b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Charts */
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+.chart h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.legend { display: inline-flex; gap: 12px; font-weight: 400; font-size: 12px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+canvas.chart-c { width: 100%; height: 170px; display: block; }
+canvas.bar-c { width: 100%; height: 160px; display: block; }
+.empty { color: var(--text-3); font-size: 13px; padding: 30px 0; text-align: center; }
+#tip { position: fixed; pointer-events: none; z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; min-width: 140px; max-width: 320px; }
+#tip .t { color: var(--text-2); margin-bottom: 4px; }
+#tip .r { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+#tip .sw { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* Tables */
+.tbl-wrap { overflow: auto; max-height: 440px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); white-space: nowrap; }
+td { padding: 6px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.ssid { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+tr.mine td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+th.num, td.num { text-align: right; }
+.sig { display: inline-flex; align-items: center; gap: 8px; }
+.sig .track { width: 60px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.sig .fill { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); }
+.tag.you { background: var(--accent); color: #fff; }
+
+/* Events */
+.events { display: grid; gap: 0; max-height: 420px; overflow: auto; }
+.ev { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.ev .when { color: var(--text-3); font-size: 12px; white-space: nowrap; }
+.ev .d { color: var(--text-2); font-size: 12px; word-break: break-word; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { background: var(--surface-2); border-radius: 6px; padding: 3px 8px; font-size: 12px; }
+/* LAN tools */
+input[type="text"], input[type="number"], textarea, select { font: inherit; font-size: 13px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: -1px; }
+textarea { width: 100%; resize: vertical; min-height: 62px; }
+textarea, .mono, pre.out { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; font-weight: 600; color: var(--text-2); }
+.row-f { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+pre.out { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 10px 0 0; max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.port-chip { display: inline-block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; margin: 2px 3px 0 0; font-size: 12px; }
+.port-chip b { font-variant-numeric: tabular-nums; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
+.tag.warn { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--text); }
+.tag.acc { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+td.acts { white-space: nowrap; }
+td.acts button { padding: 3px 8px; font-size: 12px; }
+.chan-note { font-size: 13px; margin-top: 8px; }
+.chan-note b { font-variant-numeric: tabular-nums; }
+footer { text-align: center; color: var(--text-3); font-size: 12px; padding-bottom: 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/></svg>
+      WiFi Monitor
+    </div>
+    <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Starting…</span></span>
+    <span class="small muted" id="updated"></span>
+    <span class="spacer"></span>
+    <button id="btnSpeed" class="primary" title="Download/upload test against speed.cloudflare.com (about 35 MB)">Run speed test</button>
+    <label class="auto-speed small muted" title="Re-run the speed test automatically. Each run moves ~33 MB."><input type="checkbox" id="autoSpeed"> <span>auto</span></label>
+    <select id="autoSpeedEvery" class="small" title="How often to re-run the speed test" disabled>
+      <option value="5">every 5 min</option>
+      <option value="15" selected>every 15 min</option>
+      <option value="30">every 30 min</option>
+      <option value="60">every 60 min</option>
+    </select>
+    <a class="btn" href="/api/export.csv" title="Download the full history as CSV">Export CSV</a>
+    <button id="btnTheme" title="Switch light/dark">Theme</button>
+    <select id="langSel" class="small" title="Language / Langue / اللغة" data-noi18n>
+      <option value="en">EN</option>
+      <option value="fr">FR</option>
+      <option value="ar">AR</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <div class="alerts" id="alerts"></div>
+
+  <section class="grid g-top">
+    <div class="card">
+      <h2>Health score <span class="sub" id="scoreSub"></span></h2>
+      <div class="health">
+        <div class="ring" role="img" id="ringWrap" aria-label="Health score">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="72" fill="none" stroke="var(--surface-2)" stroke-width="14"/>
+            <circle id="ringArc" cx="85" cy="85" r="72" fill="none" stroke="var(--text-3)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 999"/>
+          </svg>
+          <div class="val"><div class="num" id="scoreNum">–</div><div class="lbl" id="scoreLbl"></div></div>
+        </div>
+        <div class="parts" id="parts"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Live KPIs <span class="sub" id="kpiSub"></span></h2>
+      <div class="tiles" id="tiles"></div>
+      <div id="speedOut" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="grid g-2">
+    <div class="card">
+      <h2>Connection details</h2>
+      <dl class="kv" id="details"></dl>
+    </div>
+    <div class="card">
+      <h2>Recommendations <span class="sub">from live data, history and nearby networks</span></h2>
+      <ul class="recs" id="recs"></ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <div class="filters">
+      <div class="seg" id="range">
+        <button data-m="15">15 min</button><button data-m="60" class="on">1 h</button><button data-m="360">6 h</button><button data-m="1440">24 h</button><button data-m="10080">7 d</button>
+      </div>
+      <span class="stat-inline">Availability <b id="avail">–</b></span>
+      <span class="stat-inline">Avg score <b id="avgScore">–</b></span>
+      <span class="stat-inline">Disconnections <b id="discCount">–</b></span>
+      <span class="stat-inline">Samples <b id="sampleCount">–</b></span>
+    </div>
+    <div class="charts">
+      <div class="chart"><h3>Health score</h3><canvas class="chart-c" id="cScore"></canvas></div>
+      <div class="chart"><h3>Signal strength (dBm)</h3><canvas class="chart-c" id="cSignal"></canvas></div>
+      <div class="chart"><h3>Latency (ms) <span class="legend" data-legend="lat"></span></h3><canvas class="chart-c" id="cLat"></canvas></div>
+      <div class="chart"><h3>Packet loss (%) <span class="legend" data-legend="loss"></span></h3><canvas class="chart-c" id="cLoss"></canvas></div>
+      <div class="chart"><h3>Jitter (ms) <span class="legend" data-legend="jit"></span></h3><canvas class="chart-c" id="cJit"></canvas></div>
+      <div class="chart"><h3>Link rate (Mbps) <span class="legend" data-legend="rate"></span></h3><canvas class="chart-c" id="cRate"></canvas></div>
+    </div>
+  </section>
+
+  <section class="grid g-3-2">
+    <div class="card">
+      <h2>Nearby networks <span class="sub" id="scanSub"></span></h2>
+      <div class="filters">
+        <div class="seg" id="bandFilter"><button data-b="all" class="on">All</button><button data-b="2.4">2.4 GHz</button><button data-b="5">5 GHz</button><button data-b="6">6 GHz</button></div>
+        <button id="btnRescan">Refresh</button>
+      </div>
+      <div class="tbl-wrap"><table id="nearby"><thead><tr>
+        <th>Network</th><th>Access point</th><th>Band</th><th class="num">Ch.</th><th>Signal</th><th>Security</th><th>Standard</th><th class="num">Clients</th><th class="num">Ch. use</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Channel congestion <span class="sub">nearby access points, weighted by signal</span></h2>
+      <div class="chart"><h3>2.4 GHz</h3><canvas class="bar-c" id="c24"></canvas><div class="chan-note" id="n24"></div></div>
+      <div class="chart" style="margin-top:14px"><h3>5 GHz</h3><canvas class="bar-c" id="c5"></canvas><div class="chan-note" id="n5"></div></div>
+    </div>
+  </section>
+
+  <section class="grid g-3-2">
+    <div class="card">
+      <h2>Your networks <span class="sub" id="netSub">per network, selected range</span></h2>
+      <div class="tbl-wrap"><table id="nets"><thead><tr>
+        <th>Network</th><th class="num">Avg score</th><th class="num">Avg signal</th><th class="num">Avg latency</th><th class="num">Avg loss</th><th class="num">Avg DNS</th><th class="num">Avg link</th><th class="num">APs</th><th>Bands</th><th>Last seen</th>
+      </tr></thead><tbody></tbody></table></div>
+      <h2 style="margin-top:18px">Saved Wi-Fi profiles on this laptop</h2>
+      <div class="chips" id="profiles"></div>
+    </div>
+    <div class="card">
+      <h2>Events <span class="sub">disconnections, roaming, drops</span></h2>
+      <div class="events" id="events"></div>
+    </div>
+  </section>
+
+  <section class="card" id="lanCard" hidden>
+    <h2>Devices on this network <span class="sub" id="lanSub"></span></h2>
+    <div class="filters">
+      <div class="field" style="min-width:230px">
+        <label for="lanIface">Subnet to scan</label>
+        <select id="lanIface"></select>
+      </div>
+      <button id="btnLanScan" class="primary">Scan network</button>
+      <span class="stat-inline">Devices <b id="lanCount">–</b></span>
+      <span class="stat-inline">Swept <b id="lanSwept">–</b></span>
+      <span class="stat-inline">Took <b id="lanTook">–</b></span>
+      <span class="spacer"></span>
+      <span class="small muted" id="lanScope"></span>
+    </div>
+    <div id="lanNote"></div>
+    <div class="tbl-wrap"><table id="lanTbl"><thead><tr>
+      <th>Address</th><th>Name</th><th>MAC</th><th>Vendor</th><th></th><th class="num">Ping</th><th>Open ports</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="small muted" style="margin:10px 0 0">
+      Every address in the subnet is pinged, then the ARP table is read: devices that ignore ping still appear
+      because they answered ARP. Names come from reverse DNS, so many devices show none.
+    </p>
+
+    <div class="card" id="trafCard" style="box-shadow:none;margin-top:16px" hidden>
+      <h2>Traffic &amp; bandwidth <span class="sub" id="trafSub">live, from the router admin session</span></h2>
+      <div class="filters">
+        <button id="btnTraf" class="primary">Start monitoring</button>
+        <span class="stat-inline">Internet down <b id="trafWanDown">–</b></span>
+        <span class="stat-inline">Internet up <b id="trafWanUp">–</b></span>
+        <span class="stat-inline">This PC <b id="trafPc">–</b></span>
+        <span class="spacer"></span>
+        <span class="small muted" id="trafWhen"></span>
+      </div>
+      <div id="trafNote"></div>
+      <div class="tbl-wrap"><table id="trafTbl"><thead><tr>
+        <th>Device</th><th>Address</th><th>Band</th><th>Signal</th><th class="num">SNR</th>
+        <th class="num">Link down</th><th class="num">Link up</th><th>Connected</th>
+      </tr></thead><tbody></tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">
+        <b>Link down/up</b> is the Wi-Fi rate the radio negotiated with each device — its ceiling, not how much
+        it is actually using. The router does not expose per-device byte counters, and a switched LAN hides one
+        device's traffic from another, so true bytes-per-second is only available as the <b>internet total</b>
+        (all devices combined, from the router's WAN counters) and for <b>this PC</b> (from Windows). A device on
+        a weak signal or an old standard (11n, 20 MHz) is the one dragging the shared airtime.
+      </p>
+    </div>
+
+    <div class="grid g-2" style="margin-top:16px">
+      <div class="card" style="box-shadow:none">
+        <h2>Port check <span class="sub">which services a device is running</span></h2>
+        <div class="row-f">
+          <div class="field" style="flex:1 1 150px"><label for="psHost">Host</label><input type="text" id="psHost" class="mono" placeholder="192.168.1.1"></div>
+          <div class="field" style="flex:2 1 220px"><label for="psPorts">Ports <span class="muted">(blank = common ports)</span></label><input type="text" id="psPorts" class="mono" placeholder="22,80,443,8000-8100"></div>
+          <label class="small" style="display:flex;gap:6px;align-items:center;padding-bottom:7px"><input type="checkbox" id="psBanner" checked> Read banners</label>
+          <button id="btnPorts" class="primary">Check ports</button>
+        </div>
+        <div id="psOut"></div>
+      </div>
+
+      <div class="card" style="box-shadow:none">
+        <h2>TCP connect <span class="sub">one-shot netcat: send bytes, read the reply</span></h2>
+        <div class="row-f">
+          <div class="field" style="flex:1 1 140px"><label for="ncHost">Host</label><input type="text" id="ncHost" class="mono" placeholder="192.168.1.1"></div>
+          <div class="field" style="width:84px"><label for="ncPort">Port</label><input type="number" id="ncPort" class="mono" min="1" max="65535" value="80"></div>
+          <div class="field" style="width:104px"><label for="ncRead">Read (ms)</label><input type="number" id="ncRead" class="mono" min="100" max="10000" step="100" value="1500"></div>
+          <button id="btnTcp" class="primary">Connect</button>
+        </div>
+        <div class="field">
+          <label for="ncData">Payload to send — optional. <span class="muted">\n \r \t \xNN are expanded.</span></label>
+          <textarea id="ncData" spellcheck="false" placeholder="GET / HTTP/1.0\r\n\r\n"></textarea>
+        </div>
+        <div class="row-f" style="margin-top:10px">
+          <div class="seg" id="ncView"><button data-v="text" class="on">Text</button><button data-v="hex">Hex</button></div>
+          <button id="btnNcHttp" title="Fill in an HTTP HEAD request for the host above">HTTP HEAD</button>
+          <button id="btnNcCopy" title="Copy an equivalent ncat/PowerShell command for an interactive session">Copy shell command</button>
+        </div>
+        <div id="ncOut"></div>
+      </div>
+    </div>
+
+    <div class="card" style="box-shadow:none;margin-top:16px">
+      <h2>Router admin <span class="sub" id="raSub">credentials read from .env, kept on the server</span></h2>
+      <div class="row-f">
+        <div class="field" style="flex:1 1 220px"><label for="raUrl">Admin URL</label><input type="text" id="raUrl" class="mono" placeholder="http://192.168.1.1/"></div>
+        <button id="btnRouter" class="primary">Sign in to router</button>
+        <a class="btn" id="raOpen" href="#" target="_blank" rel="noreferrer">Open in browser</a>
+        <button id="btnRaUser" title="Copy ADMIN_LOGIN to the clipboard">Copy username</button>
+        <button id="btnRaPass" title="Copy ADMIN_PASSWORD to the clipboard">Copy password</button>
+      </div>
+      <div id="raOut"></div>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+// ---------- i18n (English / French / Arabic) ----------
+// Keyed by the English string already in the markup, so static text needs no tagging.
+const TR = {
+  // header
+  'Run speed test': { fr: 'Test de débit', ar: 'اختبار السرعة' },
+  'Testing… (≈20 s)': { fr: 'Test en cours… (≈20 s)', ar: 'جارٍ الاختبار… (≈20 ث)' },
+  'Auto-testing…': { fr: 'Test auto…', ar: 'اختبار تلقائي…' },
+  'auto': { fr: 'auto', ar: 'تلقائي' },
+  'every 5 min': { fr: 'toutes les 5 min', ar: 'كل 5 دقائق' },
+  'every 15 min': { fr: 'toutes les 15 min', ar: 'كل 15 دقيقة' },
+  'every 30 min': { fr: 'toutes les 30 min', ar: 'كل 30 دقيقة' },
+  'every 60 min': { fr: 'toutes les 60 min', ar: 'كل 60 دقيقة' },
+  'Export CSV': { fr: 'Exporter CSV', ar: 'تصدير CSV' },
+  'Theme': { fr: 'Thème', ar: 'السمة' },
+  // status
+  'Starting…': { fr: 'Démarrage…', ar: 'جارٍ البدء…' },
+  'Not connected': { fr: 'Non connecté', ar: 'غير متصل' },
+  'Collecting first sample…': { fr: 'Collecte du premier échantillon…', ar: 'جمع العينة الأولى…' },
+  'Collector error': { fr: 'Erreur du collecteur', ar: 'خطأ في المُجمِّع' },
+  'Collector error — no samples are being recorded': { fr: 'Erreur du collecteur — aucun échantillon enregistré', ar: 'خطأ في المُجمِّع — لا يتم تسجيل أي عينات' },
+  'Monitor offline – is the WiFi Monitor window running?': { fr: 'Moniteur hors ligne – la fenêtre WiFi Monitor est-elle ouverte ?', ar: 'المراقب غير متصل – هل نافذة WiFi Monitor مفتوحة؟' },
+  'ch': { fr: 'can', ar: 'قناة' },
+  // card titles
+  'Health score': { fr: 'Score de santé', ar: 'درجة الصحة' },
+  'Live KPIs': { fr: 'Indicateurs en direct', ar: 'المؤشرات المباشرة' },
+  'Connection details': { fr: 'Détails de connexion', ar: 'تفاصيل الاتصال' },
+  'Recommendations': { fr: 'Recommandations', ar: 'التوصيات' },
+  'History': { fr: 'Historique', ar: 'السجل' },
+  'Nearby networks': { fr: 'Réseaux à proximité', ar: 'الشبكات القريبة' },
+  'Channel congestion': { fr: 'Encombrement des canaux', ar: 'ازدحام القنوات' },
+  'Your networks': { fr: 'Vos réseaux', ar: 'شبكاتك' },
+  'Saved Wi-Fi profiles on this laptop': { fr: 'Profils Wi-Fi enregistrés sur cet ordinateur', ar: 'ملفات Wi-Fi المحفوظة على هذا الجهاز' },
+  'Events': { fr: 'Événements', ar: 'الأحداث' },
+  'Devices on this network': { fr: 'Appareils sur ce réseau', ar: 'الأجهزة على هذه الشبكة' },
+  'Traffic & bandwidth': { fr: 'Trafic et bande passante', ar: 'حركة البيانات والنطاق' },
+  'Port check': { fr: 'Vérification des ports', ar: 'فحص المنافذ' },
+  'TCP connect': { fr: 'Connexion TCP', ar: 'اتصال TCP' },
+  'Router admin': { fr: 'Admin du routeur', ar: 'إدارة الراوتر' },
+  // subs
+  'from live data, history and nearby networks': { fr: 'd’après les données en direct, l’historique et les réseaux proches', ar: 'من البيانات المباشرة والسجل والشبكات القريبة' },
+  'nearby access points, weighted by signal': { fr: 'points d’accès proches, pondérés par le signal', ar: 'نقاط الوصول القريبة، مرجّحة حسب الإشارة' },
+  'per network, selected range': { fr: 'par réseau, plage sélectionnée', ar: 'لكل شبكة، النطاق المحدد' },
+  'disconnections, roaming, drops': { fr: 'déconnexions, itinérance, coupures', ar: 'الانقطاعات والتجوال والسقوط' },
+  'live, from the router admin session': { fr: 'en direct, depuis la session admin du routeur', ar: 'مباشر، من جلسة إدارة الراوتر' },
+  'which services a device is running': { fr: 'quels services un appareil exécute', ar: 'ما الخدمات التي يشغّلها الجهاز' },
+  'one-shot netcat: send bytes, read the reply': { fr: 'netcat ponctuel : envoyer des octets, lire la réponse', ar: 'netcat لمرة واحدة: أرسل بايتات واقرأ الرد' },
+  'credentials read from .env, kept on the server': { fr: 'identifiants lus depuis .env, conservés sur le serveur', ar: 'بيانات الاعتماد من .env، محفوظة على الخادم' },
+  // history filters + charts
+  'Availability': { fr: 'Disponibilité', ar: 'التوفّر' },
+  'Avg score': { fr: 'Score moyen', ar: 'متوسط الدرجة' },
+  'Disconnections': { fr: 'Déconnexions', ar: 'الانقطاعات' },
+  'Samples': { fr: 'Échantillons', ar: 'العيّنات' },
+  '15 min': { fr: '15 min', ar: '15 دقيقة' },
+  '1 h': { fr: '1 h', ar: 'ساعة' },
+  '6 h': { fr: '6 h', ar: '6 ساعات' },
+  '24 h': { fr: '24 h', ar: '24 ساعة' },
+  '7 d': { fr: '7 j', ar: '7 أيام' },
+  'Signal strength (dBm)': { fr: 'Puissance du signal (dBm)', ar: 'قوة الإشارة (dBm)' },
+  'Latency (ms)': { fr: 'Latence (ms)', ar: 'زمن الوصول (ms)' },
+  'Packet loss (%)': { fr: 'Perte de paquets (%)', ar: 'فقدان الحزم (%)' },
+  'Jitter (ms)': { fr: 'Gigue (ms)', ar: 'التذبذب (ms)' },
+  'Link rate (Mbps)': { fr: 'Débit du lien (Mbps)', ar: 'معدل الوصلة (Mbps)' },
+  // table headers
+  'Network': { fr: 'Réseau', ar: 'الشبكة' },
+  'Access point': { fr: 'Point d’accès', ar: 'نقطة الوصول' },
+  'Band': { fr: 'Bande', ar: 'النطاق' },
+  'Ch.': { fr: 'Can.', ar: 'القناة' },
+  'Signal': { fr: 'Signal', ar: 'الإشارة' },
+  'Security': { fr: 'Sécurité', ar: 'الأمان' },
+  'Standard': { fr: 'Norme', ar: 'المعيار' },
+  'Clients': { fr: 'Clients', ar: 'الأجهزة' },
+  'Ch. use': { fr: 'Util. can.', ar: 'استخدام القناة' },
+  'Avg signal': { fr: 'Signal moyen', ar: 'متوسط الإشارة' },
+  'Avg latency': { fr: 'Latence moy.', ar: 'متوسط زمن الوصول' },
+  'Avg loss': { fr: 'Perte moy.', ar: 'متوسط الفقدان' },
+  'Avg DNS': { fr: 'DNS moy.', ar: 'متوسط DNS' },
+  'Avg link': { fr: 'Lien moy.', ar: 'متوسط الوصلة' },
+  'APs': { fr: 'PA', ar: 'نقاط الوصول' },
+  'Bands': { fr: 'Bandes', ar: 'النطاقات' },
+  'Last seen': { fr: 'Vu la dernière fois', ar: 'آخر ظهور' },
+  'Address': { fr: 'Adresse', ar: 'العنوان' },
+  'Name': { fr: 'Nom', ar: 'الاسم' },
+  'Vendor': { fr: 'Fabricant', ar: 'المُصنّع' },
+  'Ping': { fr: 'Ping', ar: 'Ping' },
+  'Open ports': { fr: 'Ports ouverts', ar: 'المنافذ المفتوحة' },
+  'Device': { fr: 'Appareil', ar: 'الجهاز' },
+  'SNR': { fr: 'SNR', ar: 'SNR' },
+  'Link down': { fr: 'Lien desc.', ar: 'الوصلة نزولاً' },
+  'Link up': { fr: 'Lien mont.', ar: 'الوصلة صعوداً' },
+  'Connected': { fr: 'Connecté', ar: 'متصل' },
+  // LAN controls
+  'Subnet to scan': { fr: 'Sous-réseau à analyser', ar: 'الشبكة الفرعية للفحص' },
+  'Scan network': { fr: 'Analyser le réseau', ar: 'فحص الشبكة' },
+  'Devices': { fr: 'Appareils', ar: 'الأجهزة' },
+  'Swept': { fr: 'Balayés', ar: 'تم مسحها' },
+  'Took': { fr: 'Durée', ar: 'استغرق' },
+  'Start monitoring': { fr: 'Démarrer la surveillance', ar: 'بدء المراقبة' },
+  'Stop monitoring': { fr: 'Arrêter la surveillance', ar: 'إيقاف المراقبة' },
+  'Internet down': { fr: 'Internet desc.', ar: 'الإنترنت نزولاً' },
+  'Internet up': { fr: 'Internet mont.', ar: 'الإنترنت صعوداً' },
+  'This PC': { fr: 'Ce PC', ar: 'هذا الجهاز' },
+  // port / tcp / router
+  'Host': { fr: 'Hôte', ar: 'المضيف' },
+  'Ports': { fr: 'Ports', ar: 'المنافذ' },
+  '(blank = common ports)': { fr: '(vide = ports courants)', ar: '(فارغ = المنافذ الشائعة)' },
+  'Read banners': { fr: 'Lire les bannières', ar: 'قراءة اللافتات' },
+  'Check ports': { fr: 'Vérifier les ports', ar: 'فحص المنافذ' },
+  'Port': { fr: 'Port', ar: 'المنفذ' },
+  'Read (ms)': { fr: 'Lecture (ms)', ar: 'القراءة (ms)' },
+  'Connect': { fr: 'Connecter', ar: 'اتصال' },
+  'Text': { fr: 'Texte', ar: 'نص' },
+  'Hex': { fr: 'Hex', ar: 'ست عشري' },
+  'HTTP HEAD': { fr: 'HTTP HEAD', ar: 'HTTP HEAD' },
+  'Copy shell command': { fr: 'Copier la commande shell', ar: 'نسخ أمر الطرفية' },
+  'Admin URL': { fr: 'URL d’administration', ar: 'رابط الإدارة' },
+  'Sign in to router': { fr: 'Se connecter au routeur', ar: 'تسجيل الدخول للراوتر' },
+  'Open in browser': { fr: 'Ouvrir dans le navigateur', ar: 'فتح في المتصفح' },
+  'Copy username': { fr: 'Copier l’identifiant', ar: 'نسخ اسم المستخدم' },
+  'Copy password': { fr: 'Copier le mot de passe', ar: 'نسخ كلمة المرور' },
+  // detail keys
+  'Network (SSID)': { fr: 'Réseau (SSID)', ar: 'الشبكة (SSID)' },
+  'Access point (BSSID)': { fr: 'Point d’accès (BSSID)', ar: 'نقطة الوصول (BSSID)' },
+  'Band / channel': { fr: 'Bande / canal', ar: 'النطاق / القناة' },
+  'IPv4 address': { fr: 'Adresse IPv4', ar: 'عنوان IPv4' },
+  'Gateway (router)': { fr: 'Passerelle (routeur)', ar: 'البوابة (الراوتر)' },
+  'DNS servers': { fr: 'Serveurs DNS', ar: 'خوادم DNS' },
+  'Adapter': { fr: 'Carte réseau', ar: 'بطاقة الشبكة' },
+  'Adapter MAC': { fr: 'MAC de la carte', ar: 'عنوان MAC للبطاقة' },
+  'Monitoring since': { fr: 'Surveillance depuis', ar: 'المراقبة منذ' },
+  // KPI tiles
+  'Link rate (rx / tx)': { fr: 'Débit (rx / tx)', ar: 'المعدل (rx / tx)' },
+  'Router latency': { fr: 'Latence routeur', ar: 'زمن وصول الراوتر' },
+  'Internet latency': { fr: 'Latence Internet', ar: 'زمن وصول الإنترنت' },
+  'Packet loss': { fr: 'Perte de paquets', ar: 'فقدان الحزم' },
+  'Jitter': { fr: 'Gigue', ar: 'التذبذب' },
+  'DNS lookup': { fr: 'Résolution DNS', ar: 'استعلام DNS' },
+  'Channel': { fr: 'Canal', ar: 'القناة' },
+  'Link rate': { fr: 'Débit du lien', ar: 'معدل الوصلة' },
+  'DNS speed': { fr: 'Vitesse DNS', ar: 'سرعة DNS' },
+  // speed tiles
+  'Download': { fr: 'Téléchargement', ar: 'التنزيل' },
+  'Upload': { fr: 'Téléversement', ar: 'الرفع' },
+  'HTTPS round trip': { fr: 'Aller-retour HTTPS', ar: 'ذهاب وإياب HTTPS' },
+  'Tested': { fr: 'Testé', ar: 'تم الاختبار' },
+  // grade / status words
+  'Excellent': { fr: 'Excellent', ar: 'ممتاز' },
+  'Good': { fr: 'Bon', ar: 'جيد' },
+  'Fair': { fr: 'Correct', ar: 'مقبول' },
+  'Weak': { fr: 'Faible', ar: 'ضعيف' },
+  'Very weak': { fr: 'Très faible', ar: 'ضعيف جداً' },
+  'Limited': { fr: 'Limité', ar: 'محدود' },
+  'Slow': { fr: 'Lent', ar: 'بطيء' },
+  'Very slow': { fr: 'Très lent', ar: 'بطيء جداً' },
+  'Elevated': { fr: 'Élevé', ar: 'مرتفع' },
+  'High': { fr: 'Haut', ar: 'عالٍ' },
+  'Very high': { fr: 'Très haut', ar: 'عالٍ جداً' },
+  'None': { fr: 'Aucune', ar: 'لا شيء' },
+  'Light': { fr: 'Légère', ar: 'خفيف' },
+  'Significant': { fr: 'Importante', ar: 'كبير' },
+  'Severe': { fr: 'Sévère', ar: 'شديد' },
+  'Stable': { fr: 'Stable', ar: 'مستقر' },
+  'Unstable': { fr: 'Instable', ar: 'غير مستقر' },
+  'Very unstable': { fr: 'Très instable', ar: 'غير مستقر جداً' },
+  'Erratic': { fr: 'Erratique', ar: 'متقلب' },
+  'Fast': { fr: 'Rapide', ar: 'سريع' },
+  'Failing': { fr: 'En échec', ar: 'فاشل' },
+  'Poor': { fr: 'Médiocre', ar: 'سيّئ' },
+  'Critical': { fr: 'Critique', ar: 'حرج' },
+  'No data': { fr: 'Aucune donnée', ar: 'لا بيانات' },
+  'Offline': { fr: 'Hors ligne', ar: 'غير متصل' },
+  'Bad': { fr: 'Mauvais', ar: 'سيّئ' },
+  'Overlapping': { fr: 'Chevauchement', ar: 'متداخل' },
+  'DFS channel': { fr: 'Canal DFS', ar: 'قناة DFS' },
+  'Clean band': { fr: 'Bande propre', ar: 'نطاق نظيف' },
+  // misc dynamic
+  'out of 100': { fr: 'sur 100', ar: 'من 100' },
+  'No KPIs while disconnected': { fr: 'Aucun indicateur hors connexion', ar: 'لا مؤشرات أثناء عدم الاتصال' },
+  'resolver': { fr: 'résolveur', ar: 'المُحلِّل' },
+  'gateway': { fr: 'passerelle', ar: 'البوابة' }
+};
+let LANG = 'en';
+function tr(s) { if (s === null || s === undefined) return s; const e = TR[String(s).trim()]; return (e && e[LANG]) ? e[LANG] : s; }
+
+function applyI18n() {
+  const sel = 'h2, h3, label, th, option, a.btn, p.small, .stat-inline, .sub, .auto-speed span, label .muted, #btnRescan, #btnTheme, #btnSpeed, #btnNcHttp, #btnNcCopy, #ncView button, #range button, #bandFilter button';
+  document.querySelectorAll(sel).forEach((el) => {
+    if (el.hasAttribute('data-noi18n') || el.closest('[data-noi18n]')) return;
+    const hasElemChild = Array.prototype.some.call(el.childNodes, (n) => n.nodeType === 1);
+    if (hasElemChild) {
+      let node = null;
+      for (const n of el.childNodes) { if (n.nodeType === 3 && n.nodeValue.trim()) { node = n; break; } }
+      if (node) {
+        if (node._en === undefined) node._en = node.nodeValue;
+        node.nodeValue = node._en.replace(node._en.trim(), tr(node._en.trim()));
+      }
+    } else {
+      if (el._en === undefined) el._en = el.textContent;
+      el.textContent = tr(el._en);
+    }
+  });
+  document.querySelectorAll('[title], input[placeholder], textarea[placeholder]').forEach((el) => {
+    if (el.hasAttribute('data-noi18n') || el.closest('[data-noi18n]')) return;
+    if (el.hasAttribute('title')) { if (el._ti === undefined) el._ti = el.getAttribute('title'); el.setAttribute('title', tr(el._ti)); }
+    if (el.getAttribute('placeholder')) { if (el._ph === undefined) el._ph = el.getAttribute('placeholder'); el.setAttribute('placeholder', tr(el._ph)); }
+  });
+}
+
+function setLang(l) {
+  LANG = (['en', 'fr', 'ar'].includes(l)) ? l : 'en';
+  try { localStorage.setItem('wm_lang', LANG); } catch {}
+  const root = document.documentElement;
+  root.setAttribute('lang', LANG);
+  root.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
+  const ls = $('#langSel'); if (ls) ls.value = LANG;
+  applyI18n();
+  // Re-render dynamic content so JS-generated labels pick up the language.
+  try { if (S.status) renderStatus(); if (S.history) renderHistory(); if (S.scan) renderScan(); renderEvents(); if (S.lan) { renderLanIfaces(); renderLan(); } } catch {}
+}
+
+// ---------- helpers ----------
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 0) => (v === null || v === undefined || Number.isNaN(+v)) ? '–' : (+v).toFixed(d);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const fmtFull = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function ago(t) { const s = Math.round((Date.now() - t) / 1000); if (s < 60) return s + ' s ago'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' d ago'; }
+async function api(path, opts) { const r = await fetch(path, opts); if (!r.ok) throw new Error(path + ' → HTTP ' + r.status); return r.json(); }
+
+const STATUS = {
+  good: { icon: '✓', cls: 'st-good', color: '--good' }, warning: { icon: '!', cls: 'st-warning', color: '--warning' },
+  serious: { icon: '▲', cls: 'st-serious', color: '--serious' }, critical: { icon: '✕', cls: 'st-critical', color: '--critical' },
+  none: { icon: '–', cls: 'st-none', color: '--text-3' }
+};
+function badge(level, label) { const s = STATUS[level] || STATUS.none; return `<span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i>${esc(tr(label))}</span>`; }
+
+// Thresholds: [limit, level, label]; "lower is better" unless hi=true
+function grade(v, steps, hi) {
+  if (v === null || v === undefined) return ['none', 'No data'];
+  for (const [lim, lvl, lbl] of steps) { if (hi ? v >= lim : v <= lim) return [lvl, lbl]; }
+  const last = steps[steps.length - 1]; return ['critical', last[3] || 'Bad'];
+}
+const G = {
+  rssi:  (v) => grade(v, [[-60, 'good', 'Excellent'], [-67, 'good', 'Good'], [-75, 'warning', 'Fair'], [-82, 'serious', 'Weak', 'Very weak']], true),
+  rate:  (v) => grade(v, [[300, 'good', 'Excellent'], [100, 'good', 'Good'], [40, 'warning', 'Limited'], [10, 'serious', 'Slow', 'Very slow']], true),
+  gw:    (v) => grade(v, [[10, 'good', 'Excellent'], [30, 'good', 'Good'], [80, 'warning', 'Elevated'], [150, 'serious', 'High', 'Very high']]),
+  net:   (v) => grade(v, [[40, 'good', 'Excellent'], [80, 'good', 'Good'], [150, 'warning', 'Elevated'], [300, 'serious', 'High', 'Very high']]),
+  loss:  (v) => grade(v, [[0, 'good', 'None'], [2, 'warning', 'Light'], [10, 'serious', 'Significant', 'Severe']]),
+  jit:   (v) => grade(v, [[5, 'good', 'Stable'], [15, 'good', 'Good'], [30, 'warning', 'Unstable'], [60, 'serious', 'Very unstable', 'Erratic']]),
+  dns:   (v) => grade(v, [[40, 'good', 'Fast'], [100, 'good', 'Good'], [250, 'warning', 'Slow'], [600, 'serious', 'Very slow', 'Failing']]),
+  score: (v) => grade(v, [[85, 'good', 'Excellent'], [70, 'good', 'Good'], [50, 'warning', 'Fair'], [30, 'serious', 'Poor', 'Critical']], true),
+};
+const PART_LABELS = { signal: 'Signal', linkRate: 'Link rate', routerLatency: 'Router latency', internetLatency: 'Internet latency', packetLoss: 'Packet loss', jitter: 'Jitter', dns: 'DNS speed' };
+
+// ---------- state ----------
+const S = { status: null, history: null, scan: null, events: [], rangeMin: 60, band: 'all', interval: 10, speed: null, speedTimer: null, speedBusy: false, lan: null, tcp: null, ncView: 'text', traffic: null, trafTimer: null };
+
+// ---------- theme ----------
+(function initTheme() {
+  const saved = (() => { try { return localStorage.getItem('wm-theme'); } catch { return null; } })();
+  if (saved) document.documentElement.dataset.theme = saved;
+  $('#btnTheme').onclick = () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('wm-theme', next); } catch {}
+    redrawAll();
+  };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+})();
+
+// ---------- tooltip ----------
+const tip = $('#tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+// ---------- line chart ----------
+function niceTicks(min, max, count = 4) {
+  if (!isFinite(min) || !isFinite(max)) { min = 0; max = 1; }
+  if (min === max) { min -= 1; max += 1; }
+  const raw = (max - min) / count, mag = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / mag;
+  const step = (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(+v.toFixed(6));
+  return { lo, hi, ticks };
+}
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function lineChart(c, opts) { c._opts = opts; drawLine(c); if (!c._bound) bindLineHover(c); }
+function drawLine(c, hoverT) {
+  const o = c._opts; if (!o) return;
+  const { ctx, w, h } = setupCanvas(c);
+  const font = '11px "Segoe UI", system-ui, sans-serif';
+  const multi = o.series.length > 1;
+  const pad = { l: 40, r: multi ? 64 : 14, t: 8, b: 22 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const all = o.series.flatMap((s) => s.points.filter((p) => p.v !== null && p.v !== undefined).map((p) => p.v));
+  ctx.font = font;
+  if (!all.length) { ctx.fillStyle = css('--text-3'); ctx.textAlign = 'center'; ctx.fillText('No data for this range yet', w / 2, h / 2); c._layout = null; return; }
+  let mn = o.yMin ?? Math.min(...all), mx = o.yMax ?? Math.max(...all);
+  if (o.yMinCap !== undefined) mn = Math.min(mn, o.yMinCap);
+  if (o.yMaxCap !== undefined) mx = Math.max(mx, o.yMaxCap);
+  const yt = niceTicks(mn, mx, 4);
+  const t0 = o.tMin, t1 = o.tMax;
+  const X = (t) => pad.l + (t - t0) / (t1 - t0 || 1) * pw;
+  const Y = (v) => pad.t + ph - (v - yt.lo) / (yt.hi - yt.lo || 1) * ph;
+  // grid + y labels
+  ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1; ctx.fillStyle = css('--text-2'); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of yt.ticks) { const y = Math.round(Y(v)) + .5; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke(); ctx.fillText(String(+v.toFixed(2)), pad.l - 6, y); }
+  // x labels
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const spanMs = t1 - t0, xtCount = Math.max(2, Math.floor(pw / 90));
+  for (let i = 0; i <= xtCount; i++) {
+    const t = t0 + spanMs * i / xtCount;
+    const label = spanMs > 36 * 3600e3 ? new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric' }) : fmtTime(t);
+    ctx.fillText(label, Math.min(Math.max(X(t), pad.l + 26), pad.l + pw - 26), pad.t + ph + 7);
+  }
+  // reference lines
+  for (const rl of (o.refs || [])) {
+    if (rl.v < yt.lo || rl.v > yt.hi) continue;
+    const y = Math.round(Y(rl.v)) + .5; ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = css('--axis'); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = css('--text-3'); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(rl.label, pad.l + 4, y - 2);
+  }
+  // series
+  const gap = o.gapMs;
+  for (const s of o.series) {
+    const segs = []; let cur = [], prev = null;
+    for (const p of s.points) {
+      const ok = p.v !== null && p.v !== undefined;
+      if (!ok || (prev && p.t - prev.t > gap)) { if (cur.length) segs.push(cur); cur = []; }
+      if (ok) cur.push(p);
+      prev = ok ? p : null;
+    }
+    if (cur.length) segs.push(cur);
+    ctx.strokeStyle = css(s.color); ctx.fillStyle = css(s.color); ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const seg of segs) {
+      if (seg.length === 1) { ctx.beginPath(); ctx.arc(X(seg[0].t), Y(seg[0].v), 2, 0, Math.PI * 2); ctx.fill(); continue; }
+      ctx.beginPath(); ctx.moveTo(X(seg[0].t), Y(seg[0].v));
+      for (let i = 1; i < seg.length; i++) ctx.lineTo(X(seg[i].t), Y(seg[i].v));
+      ctx.stroke();
+    }
+  }
+  // direct end labels (multi-series)
+  if (multi) {
+    const placed = [];
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const s of o.series) {
+      const last = [...s.points].reverse().find((p) => p.v !== null && p.v !== undefined); if (!last) continue;
+      let y = Y(last.v); while (placed.some((py) => Math.abs(py - y) < 12)) y += 12; placed.push(y);
+      ctx.fillStyle = css(s.color); ctx.beginPath(); ctx.arc(pad.l + pw + 8, y, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css('--text-2'); ctx.fillText(s.short || s.name, pad.l + pw + 14, y);
+    }
+  }
+  c._layout = { X, Y, pad, pw, ph, t0, t1 };
+  // hover crosshair
+  if (hoverT !== undefined) {
+    const x = Math.round(X(hoverT)) + .5; ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    for (const s of o.series) {
+      const p = s.points.find((q) => q.t === hoverT); if (!p || p.v === null || p.v === undefined) continue;
+      ctx.beginPath(); ctx.arc(X(p.t), Y(p.v), 5, 0, Math.PI * 2); ctx.fillStyle = css('--surface'); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(p.t), Y(p.v), 3.5, 0, Math.PI * 2); ctx.fillStyle = css(s.color); ctx.fill();
+    }
+  }
+}
+function bindLineHover(c) {
+  c._bound = true;
+  c.addEventListener('mousemove', (e) => {
+    const L = c._layout, o = c._opts; if (!L || !o) return;
+    const rect = c.getBoundingClientRect(), mx = e.clientX - rect.left;
+    if (mx < L.pad.l - 10 || mx > L.pad.l + L.pw + 10) { hideTip(); drawLine(c); return; }
+    const tAt = L.t0 + (mx - L.pad.l) / L.pw * (L.t1 - L.t0);
+    let best = null; for (const p of o.series[0].points) { if (!best || Math.abs(p.t - tAt) < Math.abs(best.t - tAt)) best = p; }
+    if (!best) return;
+    drawLine(c, best.t);
+    let html = `<div class="t">${esc(fmtFull(best.t))}${best.ssid ? ' · ' + esc(best.ssid) : ''}</div>`;
+    for (const s of o.series) {
+      const p = s.points.find((q) => q.t === best.t);
+      const val = p && p.v !== null && p.v !== undefined ? num(p.v, o.decimals ?? 0) + ' ' + (o.unit || '') : (best.connected === false ? 'disconnected' : 'no data');
+      html += `<div class="r"><span><i class="sw" style="background:${css(s.color)}"></i>${esc(s.name)}</span><b>${esc(val)}</b></div>`;
+    }
+    showTip(html, e.clientX, e.clientY);
+  });
+  c.addEventListener('mouseleave', () => { hideTip(); drawLine(c); });
+}
+
+// ---------- bar chart (channels) ----------
+function barChart(c, opts) { c._bopts = opts; drawBars(c); if (!c._bbound) bindBarHover(c); }
+function drawBars(c, hoverIdx) {
+  const o = c._bopts; if (!o) return;
+  const { ctx, w, h } = setupCanvas(c);
+  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+  const pad = { l: 30, r: 8, t: 16, b: 20 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const max = Math.max(1, ...o.bars.map((b) => b.value));
+  const yt = niceTicks(0, max, 3);
+  const Y = (v) => pad.t + ph - v / (yt.hi || 1) * ph;
+  ctx.strokeStyle = css('--grid'); ctx.fillStyle = css('--text-2'); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  for (const v of yt.ticks) { const y = Math.round(Y(v)) + .5; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke(); ctx.fillText(String(+v.toFixed(1)), pad.l - 5, y); }
+  const n = o.bars.length, slot = pw / n, bw = Math.max(3, Math.min(22, slot - 2));
+  c._blayout = { pad, slot, n, pw };
+  o.bars.forEach((b, i) => {
+    const x = pad.l + i * slot + (slot - bw) / 2, y = Y(b.value), bh = pad.t + ph - y;
+    ctx.fillStyle = css(b.mine ? '--s2' : '--s1');
+    if (hoverIdx !== undefined && hoverIdx !== i) ctx.globalAlpha = .55;
+    if (bh > 0.5) { const r = Math.min(4, bw / 2, bh); ctx.beginPath(); ctx.moveTo(x, pad.t + ph); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.lineTo(x + bw - r, y); ctx.quadraticCurveTo(x + bw, y, x + bw, y + r); ctx.lineTo(x + bw, pad.t + ph); ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = b.best ? css('--good-ink') : css('--text-2'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    if (n <= 14 || b.best || b.mine || i % 2 === 0) ctx.fillText(b.label, x + bw / 2, pad.t + ph + 5);
+    ctx.textBaseline = 'bottom';
+    if (b.mine) { ctx.fillStyle = css('--text'); ctx.fillText('you', x + bw / 2, Math.max(y - 2, 11)); }
+    else if (b.best) { ctx.fillStyle = css('--good-ink'); ctx.fillText('best', x + bw / 2, Math.max(y - 2, 11)); }
+  });
+}
+function bindBarHover(c) {
+  c._bbound = true;
+  c.addEventListener('mousemove', (e) => {
+    const L = c._blayout, o = c._bopts; if (!L || !o) return;
+    const rect = c.getBoundingClientRect(), i = Math.floor((e.clientX - rect.left - L.pad.l) / L.slot);
+    if (i < 0 || i >= L.n) { hideTip(); drawBars(c); return; }
+    const b = o.bars[i]; drawBars(c, i);
+    let html = `<div class="t">Channel ${esc(b.label)}${b.dfs ? ' · DFS (radar)' : ''}</div><div class="r"><span>Congestion</span><b>${num(b.value, 1)}</b></div>`;
+    if (b.aps.length) html += b.aps.slice(0, 8).map((a) => `<div class="r"><span>${esc(a.ssid || '(hidden)')}</span><span>ch ${esc(a.channel)} · ${num(a.rssi)} dBm</span></div>`).join('') + (b.aps.length > 8 ? `<div class="t">+${b.aps.length - 8} more</div>` : '');
+    else html += '<div class="t">No access points on this channel</div>';
+    showTip(html, e.clientX, e.clientY);
+  });
+  c.addEventListener('mouseleave', () => { hideTip(); drawBars(c); });
+}
+
+// ---------- render: status ----------
+function renderStatus() {
+  const st = S.status; if (!st) return;
+  const L = st.latest;
+  S.interval = st.config.intervalSec;
+  $('#foot').textContent = `WiFi Monitor ${st.version} · ${st.host} · sampling every ${st.config.intervalSec} s · internet target ${st.config.internetTarget} · data in ${st.config.dataDir}`;
+  if (!L) {
+    // No sample yet. If the collector is erroring, say so loudly instead of
+    // showing "Collecting first sample…" forever (which hides real failures).
+    if (st.error) {
+      $('#connDot').style.background = css('--critical');
+      $('#connText').textContent = tr('Collector error');
+      $('#alerts').innerHTML = `<div class="alert crit">${badge('critical', '')}<div><b>${esc(tr('Collector error — no samples are being recorded'))}</b><span class="muted">${esc(st.error)}</span></div></div>`;
+    } else {
+      $('#connDot').style.background = css('--text-3');
+      $('#connText').textContent = tr('Collecting first sample…');
+      $('#alerts').innerHTML = '';
+    }
+    return;
+  }
+  $('#updated').textContent = 'Updated ' + new Date(L.t).toLocaleTimeString();
+  $('#connDot').style.background = css(L.connected ? '--good' : '--critical');
+  $('#connText').textContent = L.connected ? `${L.ssid} · ${L.band || '?'} GHz · ${tr('ch')} ${num(L.channel)}` : tr('Not connected');
+
+  // alerts
+  const al = [];
+  if (st.error) al.push(['crit', 'Collector error', st.error]);
+  if (L.locationBlocked || (S.scan && S.scan.locationBlocked)) al.push(['warn', 'Windows is hiding Wi-Fi details', 'Turn on Settings → Privacy & security → Location → "Location services" and "Let desktop apps access your location", then refresh. Recent Windows 11 versions require it for network names and scans.']);
+  if (!L.connected && !L.locationBlocked) al.push(['crit', 'Wi-Fi is not connected', 'KPIs resume automatically when the laptop reconnects.']);
+  if (st.latest && Date.now() - L.t > Math.max(30, st.config.intervalSec * 4) * 1000) al.push(['warn', 'Data is stale', 'The collector has not produced a sample recently. Is the WiFi Monitor window still open?']);
+  $('#alerts').innerHTML = al.map(([k, t, d]) => `<div class="alert ${k}">${badge(k === 'crit' ? 'critical' : 'warning', '')}<div><b>${esc(t)}</b><span class="muted">${esc(d)}</span></div></div>`).join('');
+
+  // score
+  const [lvl, lbl] = L.connected ? G.score(L.score) : ['critical', 'Offline'];
+  const C = 2 * Math.PI * 72, frac = Math.max(0, Math.min(100, L.score || 0)) / 100;
+  $('#ringArc').setAttribute('stroke-dasharray', `${C * frac} ${C}`);
+  $('#ringArc').setAttribute('stroke', css(STATUS[lvl].color));
+  $('#scoreNum').textContent = L.connected ? L.score : '0';
+  $('#scoreLbl').innerHTML = badge(lvl, lbl);
+  $('#ringWrap').setAttribute('aria-label', `Health score ${L.score} of 100, ${lbl}`);
+  $('#scoreSub').textContent = tr('out of 100');
+  const parts = L.scoreParts || {};
+  $('#parts').innerHTML = Object.keys(PART_LABELS).filter((k) => parts[k] !== undefined).map((k) => {
+    const v = parts[k], pl = v >= 70 ? 'good' : v >= 50 ? 'warning' : v >= 30 ? 'serious' : 'critical';
+    return `<div class="part"><span>${esc(tr(PART_LABELS[k]))}</span><div class="track"><div class="fill" style="width:${v}%;background:${css(STATUS[pl].color)}"></div></div><span class="n">${v}</span></div>`;
+  }).join('') || `<div class="empty">${esc(tr('No KPIs while disconnected'))}</div>`;
+
+  // tiles
+  const lossV = L.icmpBlocked ? L.gwLoss : Math.max(L.gwLoss ?? 0, L.netLoss ?? 0);
+  const netLat = L.netLatency ?? L.tcpLatency;
+  const jit = Math.max(L.gwJitter ?? -1, L.netJitter ?? -1); const jitV = jit < 0 ? null : jit;
+  const tiles = [
+    ['Signal', L.rssi, 'dBm', G.rssi(L.rssi), `${num(L.signal)}% quality`],
+    ['Link rate (rx / tx)', L.rx, 'Mbps', G.rate(L.rx), `tx ${num(L.tx)} Mbps · ${L.radio || ''}`],
+    ['Router latency', L.gwLatency, 'ms', G.gw(L.gwLatency), `to ${L.gateway || 'gateway'}`],
+    ['Internet latency', netLat, 'ms', G.net(netLat), L.icmpBlocked ? `TCP 443 (ping blocked) · ${st.config.internetTarget}` : `ping ${st.config.internetTarget}`],
+    ['Packet loss', lossV, '%', G.loss(lossV), `router ${num(L.gwLoss)}% · internet ${L.icmpBlocked ? 'n/a' : num(L.netLoss) + '%'}`],
+    ['Jitter', jitV, 'ms', G.jit(jitV), `router ${num(L.gwJitter, 1)} · internet ${num(L.netJitter, 1)} ms`],
+    ['DNS lookup', L.dnsMs, 'ms', L.dnsOk === false ? ['critical', 'Failing'] : G.dns(L.dnsMs), (L.dnsServers || []).join(', ') || 'resolver'],
+    ['Channel', L.channel, '', L.connected ? channelGrade(L) : ['none', 'No data'], `${L.band || '?'} GHz${isDfs(L.channel, L.band) ? ' · DFS' : ''}`],
+  ];
+  $('#tiles').innerHTML = tiles.map(([k, v, u, [g, gl], hint]) => `<div class="tile"><div class="k">${esc(tr(k))}</div><div class="v">${num(v, k === 'Jitter' ? 1 : 0)}${u ? `<small>${u}</small>` : ''}</div>${badge(g, gl)}<div class="hint" title="${esc(hint)}">${esc(hint)}</div></div>`).join('');
+  $('#kpiSub').textContent = L.connected ? `${L.ssid}` : '';
+
+  // details
+  const d = [
+    ['Network (SSID)', L.ssid], ['Access point (BSSID)', L.bssid], ['Standard', L.radio], ['Band / channel', L.connected ? `${L.band} GHz / ${num(L.channel)}` : null],
+    ['Security', [L.auth, L.cipher].filter(Boolean).join(' · ')], ['IPv4 address', L.ip], ['Gateway (router)', L.gateway], ['DNS servers', (L.dnsServers || []).join(', ')],
+    ['Adapter', [L.adapter, L.adapterDescription].filter(Boolean).join(' · ')], ['Adapter MAC', L.adapterMac],
+    ['Monitoring since', fmtFull(st.startedAt)],
+  ];
+  $('#details').innerHTML = d.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd>${esc(v || '–')}</dd>`).join('');
+  renderRecs();
+}
+
+function isDfs(ch, band) { return String(band) === '5' && ch >= 52 && ch <= 144; }
+function channelGrade(L) {
+  if (String(L.band) === '2.4') return [1, 6, 11].includes(L.channel) ? ['warning', '2.4 GHz'] : ['serious', 'Overlapping'];
+  if (isDfs(L.channel, L.band)) return ['warning', 'DFS channel'];
+  return ['good', String(L.band) === '6' ? '6 GHz' : 'Clean band'];
+}
+
+// ---------- render: history ----------
+function renderHistory() {
+  const H = S.history; if (!H) return;
+  const pts = H.points || [];
+  const tMax = Date.now(), tMin = tMax - S.rangeMin * 60e3;
+  const gapMs = Math.max(S.interval * 3000, (S.rangeMin * 60e3 / 720) * 3);
+  const P = (f) => pts.map((p) => ({ t: p.t, v: p.connected ? f(p) : null, ssid: p.ssid, connected: p.connected }));
+  const base = { tMin, tMax, gapMs };
+  const conn = pts.filter((p) => p.connected);
+  $('#avail').textContent = pts.length ? (100 * conn.length / pts.length).toFixed(1) + '%' : '–';
+  $('#avgScore').textContent = conn.length ? Math.round(conn.reduce((a, p) => a + (p.score || 0), 0) / conn.length) : '–';
+  $('#sampleCount').textContent = H.total;
+  const since = tMin;
+  $('#discCount').textContent = S.events.filter((e) => e.title === 'Disconnected' && e.t >= since).length;
+
+  lineChart($('#cScore'), { ...base, unit: '', yMin: 0, yMax: 100, series: [{ name: 'Score', color: '--s1', points: pts.map((p) => ({ t: p.t, v: p.score, ssid: p.ssid, connected: p.connected })) }], refs: [{ v: 70, label: 'good' }] });
+  lineChart($('#cSignal'), { ...base, unit: 'dBm', yMaxCap: -40, yMinCap: -85, series: [{ name: 'Signal', color: '--s1', points: P((p) => p.rssi) }], refs: [{ v: -67, label: '-67 good for calls' }, { v: -75, label: '-75 weak' }] });
+  lineChart($('#cLat'), { ...base, unit: 'ms', yMin: 0, series: [
+    { name: 'Router', short: 'Router', color: '--s1', points: P((p) => p.gwLatency) },
+    { name: 'Internet', short: 'Internet', color: '--s2', points: P((p) => p.netLatency ?? p.tcpLatency) },
+    { name: 'DNS', short: 'DNS', color: '--s3', points: P((p) => p.dnsMs) }] });
+  lineChart($('#cLoss'), { ...base, unit: '%', yMin: 0, yMaxCap: 5, decimals: 1, series: [
+    { name: 'Router', short: 'Router', color: '--s1', points: P((p) => p.gwLoss) },
+    { name: 'Internet', short: 'Internet', color: '--s2', points: P((p) => p.icmpBlocked ? null : p.netLoss) }] });
+  lineChart($('#cJit'), { ...base, unit: 'ms', yMin: 0, yMaxCap: 10, decimals: 1, series: [
+    { name: 'Router', short: 'Router', color: '--s1', points: P((p) => p.gwJitter) },
+    { name: 'Internet', short: 'Internet', color: '--s2', points: P((p) => p.netJitter) }] });
+  lineChart($('#cRate'), { ...base, unit: 'Mbps', yMin: 0, series: [
+    { name: 'Receive', short: 'Rx', color: '--s1', points: P((p) => p.rx) },
+    { name: 'Transmit', short: 'Tx', color: '--s2', points: P((p) => p.tx) }] });
+  renderLegends();
+
+  // per-network table
+  const nets = (H.networks || []).slice().sort((a, b) => b.lastSeen - a.lastSeen);
+  const mine = S.status?.latest?.ssid;
+  $('#nets tbody').innerHTML = nets.length ? nets.map((n) => {
+    const [g] = G.score(n.avgScore);
+    return `<tr class="${n.ssid === mine ? 'mine' : ''}"><td class="ssid" title="${esc(n.ssid)}">${esc(n.ssid)} ${n.ssid === mine ? '<span class="tag you">now</span>' : ''}</td>
+    <td class="num">${badge(g, num(n.avgScore))}</td><td class="num">${num(n.avgRssi)} dBm</td><td class="num">${num(n.avgLatency)} ms</td><td class="num">${num(n.avgLoss, 1)}%</td>
+    <td class="num">${num(n.avgDns)} ms</td><td class="num">${num(n.avgRx)} Mbps</td><td class="num">${n.accessPoints}</td><td>${esc((n.bands || []).map((b) => b + ' GHz').join(', '))}</td><td>${esc(ago(n.lastSeen))}</td></tr>`;
+  }).join('') : `<tr><td colspan="10" class="empty">No connected samples in this range yet</td></tr>`;
+}
+function renderLegends() {
+  const L = { lat: [['Router', '--s1'], ['Internet', '--s2'], ['DNS', '--s3']], loss: [['Router', '--s1'], ['Internet', '--s2']], jit: [['Router', '--s1'], ['Internet', '--s2']], rate: [['Receive', '--s1'], ['Transmit', '--s2']] };
+  document.querySelectorAll('[data-legend]').forEach((el) => { el.innerHTML = L[el.dataset.legend].map(([n, c]) => `<span><i style="background:${css(c)}"></i>${n}</span>`).join(''); });
+}
+
+// ---------- render: scan ----------
+function flatBssids() {
+  const out = [];
+  for (const n of (S.scan?.networks || [])) for (const b of n.bssids) out.push({ ...b, ssid: n.ssid, hidden: n.hidden, auth: n.auth, cipher: n.cipher });
+  return out;
+}
+function renderScan() {
+  const sc = S.scan; if (!sc) return;
+  const L = S.status?.latest || {};
+  const rows = flatBssids().filter((b) => S.band === 'all' || String(b.band) === S.band).sort((a, b) => (b.signal ?? 0) - (a.signal ?? 0));
+  $('#scanSub').textContent = `${(sc.networks || []).length} networks · ${flatBssids().length} access points · scanned ${ago(sc.t)}`;
+  $('#nearby tbody').innerHTML = rows.length ? rows.map((b) => {
+    const me = L.bssid && b.bssid && b.bssid.toLowerCase() === String(L.bssid).toLowerCase();
+    const sameNet = L.ssid && b.ssid === L.ssid;
+    return `<tr class="${me ? 'mine' : ''}"><td class="ssid" title="${esc(b.ssid)}">${b.hidden ? '<span class="muted">(hidden)</span>' : esc(b.ssid)} ${me ? '<span class="tag you">connected</span>' : sameNet ? '<span class="tag">yours</span>' : ''}</td>
+      <td class="small muted">${esc(b.bssid)}</td><td>${esc(b.band ? b.band + ' GHz' : '–')}</td><td class="num">${num(b.channel)}${isDfs(b.channel, b.band) ? ' <span class="tag">DFS</span>' : ''}</td>
+      <td><span class="sig"><span class="track"><span class="fill" style="width:${b.signal ?? 0}%"></span></span>${num(b.rssi)} dBm</span></td>
+      <td>${securityLabel(b.auth, b.cipher)}</td><td>${esc(b.radio || '–')}</td><td class="num">${num(b.stations)}</td><td class="num">${b.chanUtil === null || b.chanUtil === undefined ? '–' : num(b.chanUtil) + '%'}</td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty">${sc.locationBlocked ? 'Scan hidden by Windows location setting (see the alert above)' : 'No networks found for this band'}</td></tr>`;
+  renderChannels();
+}
+function securityLabel(auth, cipher) {
+  const a = String(auth || ''), c = String(cipher || '');
+  if (/open|ouvert|ouvrir|abierta|offen/i.test(a) && !/owe/i.test(a)) return badge('critical', 'Open');
+  if (/wep/i.test(c) || /wep/i.test(a)) return badge('critical', 'WEP');
+  if (/tkip/i.test(c)) return badge('serious', a + ' / TKIP');
+  if (/wpa3/i.test(a)) return badge('good', a);
+  return esc(a || '–');
+}
+function congestion(channels, bssids, overlap) {
+  return channels.map((ch) => {
+    const aps = bssids.filter((b) => overlap ? Math.abs(b.channel - ch) <= 4 : b.channel === ch);
+    const value = aps.reduce((a, b) => a + ((b.signal ?? 0) / 100) * (overlap ? (1 - Math.abs(b.channel - ch) / 5) : 1), 0);
+    return { ch, value, aps };
+  });
+}
+function renderChannels() {
+  const L = S.status?.latest || {};
+  const all = flatBssids().filter((b) => b.channel);
+  const others = all.filter((b) => !(L.ssid && b.ssid === L.ssid));
+  // 2.4 GHz
+  const b24 = all.filter((b) => String(b.band) === '2.4');
+  const c24 = congestion([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], b24, true);
+  const o24 = congestion([1, 6, 11], others.filter((b) => String(b.band) === '2.4'), true).sort((a, b) => a.value - b.value);
+  const best24 = o24[0]?.ch;
+  barChart($('#c24'), { bars: c24.map((x) => ({ label: String(x.ch), value: x.value, aps: x.aps, mine: String(L.band) === '2.4' && L.channel === x.ch, best: x.ch === best24 })) });
+  $('#n24').innerHTML = b24.length ? `Least crowded of the non-overlapping channels 1/6/11: <b>channel ${best24}</b>.` : '<span class="muted">No 2.4 GHz access points in range.</span>';
+  // 5 GHz
+  const b5 = all.filter((b) => String(b.band) === '5');
+  const chans5 = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165];
+  const extra = [...new Set(b5.map((b) => b.channel))].filter((c) => !chans5.includes(c));
+  const list5 = [...chans5, ...extra].sort((a, b) => a - b);
+  const c5 = congestion(list5, b5, false);
+  // An 80 MHz channel spans 4 x 20 MHz; group to judge the best block
+  const blocks = [[36, 40, 44, 48], [149, 153, 157, 161], [52, 56, 60, 64], [100, 104, 108, 112], [116, 120, 124, 128], [132, 136, 140, 144]];
+  const o5 = others.filter((b) => String(b.band) === '5');
+  const scored = blocks.map((bl) => ({ bl, dfs: bl[0] >= 52 && bl[0] <= 144, v: o5.filter((b) => bl.includes(b.channel)).reduce((a, b) => a + (b.signal ?? 0) / 100, 0) }))
+    .sort((a, b) => (a.dfs - b.dfs) || (a.v - b.v));
+  const bestBlock = scored[0];
+  barChart($('#c5'), { bars: c5.map((x) => ({ label: String(x.ch), value: x.value, aps: x.aps, dfs: isDfs(x.ch, '5'), mine: String(L.band) === '5' && L.channel === x.ch, best: bestBlock && x.ch === bestBlock.bl[0] })) });
+  $('#n5').innerHTML = b5.length ? `Quietest non-DFS 80 MHz block: <b>channels ${bestBlock.bl[0]}–${bestBlock.bl[3]}</b> (set channel ${bestBlock.bl[0]} on the router). DFS channels 52–144 can be clean but the router must leave them if it detects radar.` : '<span class="muted">No 5 GHz access points in range.</span>';
+  S.best = { ch24: best24, block5: bestBlock?.bl };
+}
+
+// ---------- render: events & profiles ----------
+function renderEvents() {
+  const lvl = { info: 'none', warn: 'warning', good: 'good', serious: 'serious', critical: 'critical' };
+  $('#events').innerHTML = S.events.length ? S.events.slice(0, 200).map((e) => {
+    const s = STATUS[lvl[e.level] || 'none'];
+    return `<div class="ev"><span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i></span><div><b>${esc(e.title)}</b><div class="d">${esc(e.detail)}</div></div><span class="when" title="${esc(fmtFull(e.t))}">${esc(fmtFull(e.t))}</span></div>`;
+  }).join('') : '<div class="empty">No events yet</div>';
+}
+
+// ---------- recommendations ----------
+function renderRecs() {
+  const L = S.status?.latest; if (!L) return;
+  const recs = [];
+  const add = (level, title, text) => recs.push({ level, title, text });
+  const pts = (S.history?.points || []).filter((p) => p.connected);
+  const avg = (f) => { const v = pts.map(f).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const scanAll = flatBssids();
+  const evIn = (title) => S.events.filter((e) => e.title === title && e.t >= Date.now() - S.rangeMin * 60e3).length;
+
+  if (L.locationBlocked) add('warning', 'Allow location access for desktop apps', 'Windows hides the network name and the nearby scan until location access is on. Settings → Privacy & security → Location.');
+  if (!L.connected) { add('critical', 'Not connected', 'Reconnect to a Wi-Fi network. History and KPIs continue automatically.'); }
+  else {
+    if (L.rssi < -75) add('serious', 'Signal is weak', `At ${L.rssi} dBm calls and video will stutter. Move closer to the router, remove obstacles, or add a mesh node / access point near this spot.`);
+    else if (L.rssi < -67) add('warning', 'Signal is fair', `${L.rssi} dBm is fine for browsing but below the -67 dBm usually needed for smooth video calls.`);
+    if (String(L.band) === '2.4') {
+      const has5 = scanAll.some((b) => b.ssid === L.ssid && String(b.band) !== '2.4');
+      add('warning', has5 ? 'Your network also broadcasts on 5 GHz' : 'You are on 2.4 GHz', has5 ? 'Connect to the 5 GHz band (or enable band steering on the router): it is faster and far less crowded.' : '2.4 GHz is slower and crowded. If your router supports 5 GHz, enable it.');
+      if (![1, 6, 11].includes(L.channel)) add('serious', `Channel ${L.channel} overlaps its neighbours`, 'On 2.4 GHz only channels 1, 6 and 11 do not overlap. Set one of them on the router' + (S.best?.ch24 ? ` (channel ${S.best.ch24} is the least crowded here).` : '.'));
+      else if (S.best?.ch24 && S.best.ch24 !== L.channel) add('warning', `Channel ${S.best.ch24} is less crowded`, `Nearby networks crowd channel ${L.channel}. Switching the router to channel ${S.best.ch24} should reduce interference.`);
+    }
+    if (isDfs(L.channel, L.band)) {
+      const changes = evIn('Channel changed');
+      add(changes ? 'serious' : 'warning', `Channel ${L.channel} is a DFS (radar) channel`, (changes ? `The channel changed ${changes} time(s) in this range. ` : '') + 'If you notice short drops, set a fixed non-DFS channel on the router' + (S.best?.block5 ? ` such as ${S.best.block5[0]} (80 MHz).` : ' (36–48 or 149–161).'));
+    }
+    if (/802\.11(b|g|a)$/i.test(L.radio || '') || /802\.11n$/i.test(L.radio || '')) add('warning', `Old standard in use (${L.radio})`, 'Your router or connection uses an old Wi-Fi standard. A Wi-Fi 5/6 router (or enabling ax/ac mode) gives much higher speeds.');
+    if (/6E/i.test(L.adapterDescription || '') && String(L.band) !== '6') add('none', 'Your laptop supports Wi-Fi 6E (6 GHz)', scanAll.some((b) => String(b.band) === '6') ? 'There are 6 GHz networks nearby. If yours offers 6 GHz, connect to it: the band is almost empty.' : 'A Wi-Fi 6E/7 router would let you use the nearly empty 6 GHz band.');
+    if (/open|ouvert|ouvrir|abierta|offen/i.test(L.auth || '') || /wep/i.test(L.cipher || '')) add('critical', 'This network is not secure', 'Traffic can be intercepted. Avoid sensitive work here or use a VPN, and set WPA2/WPA3 on the router if it is yours.');
+    else if (/tkip/i.test(L.cipher || '')) add('serious', 'TKIP encryption is outdated', 'Switch the router to WPA2-AES (CCMP) or WPA3. TKIP also caps speed at 54 Mbps.');
+    const gw = avg((p) => p.gwLatency), net = avg((p) => p.netLatency ?? p.tcpLatency), dns = avg((p) => p.dnsMs);
+    const loss = avg((p) => p.gwLoss), jit = avg((p) => p.gwJitter);
+    if (gw !== null && gw > 30 && (L.rssi ?? -100) > -67) add('serious', 'The router is slow to answer', `Average ${gw.toFixed(0)} ms to the router despite a good signal: likely interference, a busy channel, or an overloaded router. Try another channel or reboot the router.`);
+    if (loss !== null && loss > 1) add('serious', 'Packets are being lost on Wi-Fi', `Average ${loss.toFixed(1)}% loss to the router. Typical causes: weak signal, interference, or a crowded channel.`);
+    if (jit !== null && jit > 15) add('warning', 'Unstable latency (jitter)', `Average ${jit.toFixed(1)} ms jitter to the router hurts calls and gaming. Fix interference first; prefer 5 GHz.`);
+    if (net !== null && gw !== null && net > 100 && gw < 20) add('warning', 'Delay is beyond your Wi-Fi', `Wi-Fi is fast (${gw.toFixed(0)} ms to the router) but the internet takes ${net.toFixed(0)} ms. Look at the internet line, the ISP, or the VPN/proxy.`);
+    if (dns !== null && dns > 120) add('warning', 'DNS lookups are slow', `Average ${dns.toFixed(0)} ms per lookup. Try a faster resolver (1.1.1.1 or 8.8.8.8) on the router, unless your company requires its own DNS.`);
+    if (L.icmpBlocked) add('none', 'Ping to the internet is blocked', 'This network blocks ICMP, so internet latency is measured with a TCP connection to port 443 instead. Packet loss is measured to the router only.');
+    if (L.rx && L.rx < 100 && (L.rssi ?? -100) > -65) add('warning', 'Link rate is low for this signal', `Only ${L.rx} Mbps with a good signal. Check the router channel width (use 80 MHz on 5 GHz) and update the Wi-Fi driver.`);
+    const roams = evIn('Roamed to another access point');
+    if (roams >= 5) add('warning', 'Frequent roaming', `${roams} access-point switches in this range. Access points may overlap too much; lower their transmit power or enable 802.11k/v/r.`);
+    const disc = evIn('Disconnected');
+    if (disc >= 2) add('serious', 'Repeated disconnections', `${disc} disconnections in this range. Update the Wi-Fi driver and, in Device Manager, disable "Allow the computer to turn off this device to save power" for the adapter.`);
+    if (S.speed?.ok && L.rx && S.speed.downMbps < L.rx * 0.25) add('none', 'The internet line is the bottleneck', `Speed test ${S.speed.downMbps} Mbps vs a ${L.rx} Mbps Wi-Fi link: Wi-Fi is not what limits you.`);
+  }
+  if (!recs.length) add('good', 'Everything looks healthy', 'Signal, latency, loss and DNS are all within good ranges. Keep monitoring to catch intermittent issues.');
+  const order = { critical: 0, serious: 1, warning: 2, none: 3, good: 4 };
+  recs.sort((a, b) => order[a.level] - order[b.level]);
+  $('#recs').innerHTML = recs.map((r) => { const s = STATUS[r.level]; return `<li><span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i></span><div><b>${esc(r.title)}</b><span class="muted">${esc(r.text)}</span></div></li>`; }).join('');
+}
+
+// ---------- speed test ----------
+async function runSpeedTest(auto) {
+  if (S.speedBusy) return;                 // never overlap runs (auto tick + manual click)
+  S.speedBusy = true;
+  const b = $('#btnSpeed'); b.disabled = true; b.textContent = auto ? tr('Auto-testing…') : tr('Testing… (≈20 s)');
+  if (!auto) $('#speedOut').innerHTML = '<span class="muted small">Downloading 25 MB and uploading 8 MB to speed.cloudflare.com…</span>';
+  try {
+    const r = await api('/api/speedtest', { method: 'POST', headers: { 'X-WifiMonitor': '1' } });
+    S.speed = r;
+    $('#speedOut').innerHTML = r.ok
+      ? `<div class="tiles"><div class="tile"><div class="k">${esc(tr('Download'))}</div><div class="v">${num(r.downMbps, 1)}<small>Mbps</small></div></div><div class="tile"><div class="k">${esc(tr('Upload'))}</div><div class="v">${num(r.upMbps, 1)}<small>Mbps</small></div></div><div class="tile"><div class="k">${esc(tr('HTTPS round trip'))}</div><div class="v">${num(r.latencyMs)}<small>ms</small></div></div><div class="tile"><div class="k">${esc(tr('Tested'))}</div><div class="v" style="font-size:16px">${esc(fmtTime(r.t))}</div><div class="hint">${esc(r.server)}${$('#autoSpeed').checked ? ' · ' + esc(tr('auto')) : ''}</div></div></div>`
+      : `<div class="alert warn">${badge('warning', '')}<div><b>Speed test failed</b><span class="muted">${esc(r.error)} — a proxy or firewall may block speed.cloudflare.com.</span></div></div>`;
+    renderRecs();
+  } catch (e) { if (!auto) $('#speedOut').textContent = 'Speed test failed: ' + e.message; }
+  b.disabled = false; b.textContent = tr('Run speed test');
+  S.speedBusy = false;
+}
+$('#btnSpeed').onclick = () => runSpeedTest(false);
+
+function applyAutoSpeed() {
+  if (S.speedTimer) { clearInterval(S.speedTimer); S.speedTimer = null; }
+  const on = $('#autoSpeed').checked;
+  const everyMin = parseInt($('#autoSpeedEvery').value, 10) || 15;
+  $('#autoSpeedEvery').disabled = !on;
+  try { localStorage.setItem('wm_autoSpeed', on ? '1' : '0'); localStorage.setItem('wm_autoSpeedEvery', String(everyMin)); } catch {}
+  if (on) {
+    S.speedTimer = setInterval(() => runSpeedTest(true), everyMin * 60000);
+    runSpeedTest(true);                     // run immediately when switched on / on load
+  }
+}
+$('#autoSpeed').onchange = applyAutoSpeed;
+$('#autoSpeedEvery').onchange = applyAutoSpeed;
+try {                                        // restore the saved preference
+  if (localStorage.getItem('wm_autoSpeed') === '1') $('#autoSpeed').checked = true;
+  const ev = localStorage.getItem('wm_autoSpeedEvery'); if (ev) $('#autoSpeedEvery').value = ev;
+} catch {}
+applyAutoSpeed();
+
+// ---------- LAN tools ----------
+// Posts return a JSON body on failures too, so the server's message is shown rather than a status code.
+async function post(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'X-WifiMonitor': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  let j = null;
+  try { j = await r.json(); } catch {}
+  if (!j) throw new Error(path + ' → HTTP ' + r.status);
+  return j;
+}
+const note = (cls, title, text) => `<div class="alert ${cls}">${badge(cls === 'warn' ? 'warning' : cls === 'bad' ? 'critical' : 'good', '')}<div><b>${esc(title)}</b><span class="muted">${esc(text)}</span></div></div>`;
+
+function renderLanIfaces() {
+  const list = (S.lan?.interfaces || []).filter((i) => i.cidr);
+  const routed = (S.lan?.routedSubnets || []).filter((r) => r.cidr);
+  const sel = $('#lanIface');
+  const cur = sel.value;
+  const localOpts = list.map((i) => `<option value="${esc(i.cidr)}">${esc(i.cidr)} — ${esc(i.name)}${i.gateway ? ' (gw ' + esc(i.gateway) + ')' : ''}</option>`).join('');
+  // Routed sub-networks: other subnets this PC can reach through a second router/AP.
+  const subOpts = routed.map((r) => `<option value="${esc(r.cidr)}">${esc(r.cidr)} — sub-network (via ${esc(r.via)})</option>`).join('');
+  sel.innerHTML = subOpts
+    ? `<optgroup label="This machine">${localOpts}</optgroup><optgroup label="Sub-networks (behind an access point/router)">${subOpts}</optgroup>`
+    : localOpts;
+  const all = list.concat(routed);
+  const want = cur || S.lan?.scan?.cidr;
+  if (want && all.some((i) => i.cidr === want)) sel.value = want;
+  $('#lanScope').textContent = S.lan?.allowAnyTarget
+    ? 'Targets: any address (-AllowAnyTarget)'
+    : 'Targets limited to private address ranges';
+  // Hint that sub-networks were detected.
+  if (routed.length && !$('#lanSubnetHint')) {
+    const h = document.createElement('div');
+    h.id = 'lanSubnetHint';
+    $('#lanNote').before(h);
+  }
+  const hint = $('#lanSubnetHint');
+  if (hint) hint.innerHTML = routed.length
+    ? note('good', `${routed.length} sub-network${routed.length > 1 ? 's' : ''} detected behind another router/AP`,
+        `Pick one in “Subnet to scan” to sweep it: ${routed.map((r) => esc(r.cidr)).join(', ')}. Devices answer only if that router forwards them (bridged AP) rather than hiding them behind NAT.`)
+    : '';
+}
+
+function renderLan() {
+  const s = S.lan?.scan;
+  const tb = $('#lanTbl').tBodies[0];
+  if (!s || !s.ok) {
+    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(s?.error || 'Not scanned yet. Press “Scan network”.')}</td></tr>`;
+    return;
+  }
+  const devs = s.devices || [];
+  $('#lanCount').textContent = devs.length;
+  $('#lanSwept').textContent = s.swept;
+  $('#lanTook').textContent = (s.tookMs / 1000).toFixed(1) + ' s';
+  $('#lanSub').textContent = `${esc(s.cidr)} · via ${esc(s.iface?.name || '')} · scanned ${ago(s.t)}`;
+  $('#lanNote').innerHTML = s.note ? note('warn', 'Subnet is larger than a /24', s.note) : '';
+
+  tb.innerHTML = devs.map((d) => {
+    const tags = [];
+    if (d.role) tags.push(`<span class="tag acc">${esc(d.role)}</span>`);
+    if (d.randomMac) tags.push('<span class="tag" title="Locally administered address: a randomized privacy MAC, not a factory one">random MAC</span>');
+    if (!d.replied) tags.push('<span class="tag warn" title="No ping reply; found in the ARP table">ARP only</span>');
+    const ports = d.ports
+      ? (d.ports.length
+          ? d.ports.map((p) => `<span class="port-chip" title="${esc(p.banner || '')}"><b>${p.port}</b>${p.service ? ' ' + esc(p.service) : ''}</span>`).join('')
+          : '<span class="muted small">none open</span>')
+      : '<span class="muted small">–</span>';
+    return `<tr${d.isSelf ? ' class="mine"' : ''}>
+      <td class="mono">${esc(d.ip)}</td>
+      <td class="ssid">${d.hostname ? esc(d.hostname) : '<span class="muted">–</span>'}</td>
+      <td class="mono">${d.mac ? esc(d.mac) : '<span class="muted">–</span>'}</td>
+      <td>${d.vendor ? esc(d.vendor) : '<span class="muted">–</span>'}</td>
+      <td>${tags.join(' ')}</td>
+      <td class="num">${d.latencyMs === null || d.latencyMs === undefined ? '–' : num(d.latencyMs) + ' ms'}</td>
+      <td>${ports}</td>
+      <td class="acts"><button data-ports="${esc(d.ip)}">Ports</button> <button data-tcp="${esc(d.ip)}">TCP</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadLan(refresh) {
+  const b = $('#btnLanScan');
+  if (refresh) { b.disabled = true; b.textContent = 'Scanning…'; }
+  try {
+    const cidr = $('#lanIface').value;
+    S.lan = refresh
+      ? await post('/api/lan', { cidr })
+      : await api('/api/lan');
+    renderLanIfaces();
+    renderLan();
+    renderRouterPanel();
+  } catch (e) {
+    $('#lanNote').innerHTML = note('bad', 'Network scan failed', e.message);
+  }
+  b.disabled = false; b.textContent = 'Scan network';
+}
+
+function renderRouterPanel() {
+  const r = S.lan?.router || {};
+  const gw = S.lan?.scan?.iface?.gateway;
+  if (!$('#raUrl').value) $('#raUrl').value = r.url || (gw ? `http://${gw}/` : '');
+  $('#raOpen').href = $('#raUrl').value || '#';
+  $('#raSub').textContent = r.configured
+    ? `ADMIN_LOGIN “${r.login}” loaded from ${r.source} — the password stays on the server`
+    : 'No ADMIN_LOGIN / ADMIN_PASSWORD found in .env';
+  $('#btnRaUser').disabled = !r.configured;
+  $('#btnRaPass').disabled = !r.configured;
+}
+
+$('#btnLanScan').onclick = () => loadLan(true);
+$('#lanIface').onchange = () => loadLan(true);
+
+async function scanPorts(host, spec, banners, into) {
+  const r = await post('/api/ports', { host, ports: spec || null, banners: !!banners });
+  if (!r.ok) throw new Error(r.error || 'Port check failed');
+  if (into) {
+    const d = (S.lan?.scan?.devices || []).find((x) => x.ip === into);
+    if (d) { d.ports = r.open || []; renderLan(); }
+  }
+  return r;
+}
+
+$('#lanTbl').addEventListener('click', async (e) => {
+  const ip = e.target.dataset?.ports || e.target.dataset?.tcp;
+  if (!ip) return;
+  if (e.target.dataset.tcp) {
+    $('#ncHost').value = ip;
+    $('#ncHost').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const btn = e.target; btn.disabled = true; btn.textContent = '…';
+  try { await scanPorts(ip, $('#psPorts').value.trim(), true, ip); }
+  catch (err) { $('#lanNote').innerHTML = note('bad', 'Port check failed', err.message); }
+  btn.disabled = false; btn.textContent = 'Ports';
+});
+
+$('#btnPorts').onclick = async () => {
+  const b = $('#btnPorts'), host = $('#psHost').value.trim();
+  if (!host) { $('#psOut').innerHTML = note('warn', 'No host', 'Type an address, or press “Ports” on a row above.'); return; }
+  b.disabled = true; b.textContent = 'Checking…';
+  $('#psOut').innerHTML = '<span class="muted small">Opening TCP connections…</span>';
+  try {
+    const r = await scanPorts(host, $('#psPorts').value.trim(), $('#psBanner').checked, host);
+    const chips = (r.open || []).map((p) =>
+      `<span class="port-chip"><b>${p.port}</b>${p.service ? ' ' + esc(p.service) : ''}</span>`).join('');
+    const banners = (r.open || []).filter((p) => p.banner)
+      .map((p) => `<b>${p.port}</b>  ${esc(p.banner)}`).join('\n\n');
+    $('#psOut').innerHTML =
+      `<div class="small muted" style="margin-bottom:6px">${r.openCount} of ${r.scanned} port(s) open on ${esc(r.target)} · ${(r.tookMs / 1000).toFixed(1)} s</div>`
+      + (chips || '<span class="muted small">No open ports found.</span>')
+      + (banners ? `<pre class="out">${banners}</pre>` : '');
+  } catch (e) { $('#psOut').innerHTML = note('bad', 'Port check failed', e.message); }
+  b.disabled = false; b.textContent = 'Check ports';
+};
+
+$('#ncView').addEventListener('click', (e) => {
+  const v = e.target.dataset?.v; if (!v) return;
+  S.ncView = v;
+  document.querySelectorAll('#ncView button').forEach((x) => x.classList.toggle('on', x === e.target));
+  renderTcp();
+});
+
+function renderTcp() {
+  const r = S.tcp;
+  if (!r) { $('#ncOut').innerHTML = ''; return; }
+  if (!r.connected) { $('#ncOut').innerHTML = note('bad', 'Could not connect', r.error || 'No connection.'); return; }
+  const payload = (S.ncView === 'hex' ? r.hex : r.text) || '';
+  $('#ncOut').innerHTML =
+    `<div class="small muted" style="margin:10px 0 0">Connected to ${esc(r.target)}:${r.port} in ${num(r.connectMs)} ms · sent ${r.sentBytes} B · received ${r.receivedBytes} B${r.truncated ? ' (truncated)' : ''}</div>`
+    + (payload ? `<pre class="out">${esc(payload)}</pre>` : '<div class="small muted">The service accepted the connection but sent nothing back.</div>');
+}
+
+$('#btnTcp').onclick = async () => {
+  const b = $('#btnTcp'), host = $('#ncHost').value.trim();
+  if (!host) { $('#ncOut').innerHTML = note('warn', 'No host', 'Type an address, or press “TCP” on a row above.'); return; }
+  b.disabled = true; b.textContent = 'Connecting…';
+  try {
+    const r = await post('/api/tcp', { host, port: +$('#ncPort').value, data: $('#ncData').value, readMs: +$('#ncRead').value });
+    if (r.ok === false && r.error && !('connected' in r)) throw new Error(r.error);
+    S.tcp = r; renderTcp();
+  } catch (e) { $('#ncOut').innerHTML = note('bad', 'TCP connect failed', e.message); }
+  b.disabled = false; b.textContent = 'Connect';
+};
+
+$('#btnNcHttp').onclick = () => {
+  const h = $('#ncHost').value.trim() || '192.168.1.1';
+  $('#ncData').value = `HEAD / HTTP/1.1\\r\\nHost: ${h}\\r\\nConnection: close\\r\\n\\r\\n`;
+};
+
+$('#btnNcCopy').onclick = async () => {
+  const h = $('#ncHost').value.trim() || '192.168.1.1', p = +$('#ncPort').value || 80;
+  const cmd = `ncat ${h} ${p}\n# no ncat? PowerShell equivalent:\n$c = New-Object Net.Sockets.TcpClient('${h}', ${p}); $s = $c.GetStream()`;
+  try { await navigator.clipboard.writeText(cmd); $('#btnNcCopy').textContent = 'Copied'; }
+  catch { $('#ncOut').innerHTML = `<pre class="out">${esc(cmd)}</pre>`; }
+  setTimeout(() => { $('#btnNcCopy').textContent = 'Copy shell command'; }, 1600);
+};
+
+$('#raUrl').oninput = () => { $('#raOpen').href = $('#raUrl').value || '#'; };
+
+$('#btnRouter').onclick = async () => {
+  const b = $('#btnRouter');
+  b.disabled = true; b.textContent = 'Signing in…';
+  try {
+    const r = await post('/api/router/check', { url: $('#raUrl').value.trim() || null });
+    if (!r.ok) throw new Error(r.error || 'Sign-in failed');
+    const SCHEME = {
+      'form-zte': 'HTML login form (ZTE: sha256(password + token))',
+      'form': 'HTML login form',
+      'basic': 'HTTP Basic auth',
+      'none': 'no authentication',
+      'unknown': 'not recognised'
+    };
+    const rows = [
+      ['Admin URL', r.url],
+      ['Login method', SCHEME[r.scheme] || r.scheme],
+      ['Signed in', r.loginAttempted ? (r.loggedIn ? 'yes' : 'no') : 'not attempted'],
+      ['Response', `${r.status} ${r.statusText || ''}`.trim()],
+      ['Page title', r.title],
+      ['Server header', r.server],
+      ['Session cookies', (r.sessionCookies || []).join(', ')],
+      ['Router message', r.routerMessage],
+      ['Lockout', r.lockingTime ? r.lockingTime + ' s' : null]
+    ].filter(([, v]) => v !== null && v !== undefined && v !== '');
+    const lvl = r.loggedIn ? 'ok' : (r.loginAttempted ? 'bad' : 'warn');
+    $('#raOut').innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono">${esc(v)}</dd>`).join('')}</dl>`
+      + note(lvl, r.loggedIn ? 'Signed in' : 'Not signed in', r.hint || '');
+  } catch (e) { $('#raOut').innerHTML = note('bad', 'Router sign-in failed', e.message); }
+  b.disabled = false; b.textContent = 'Sign in to router';
+};
+
+// The server copies the credential from its own process, so the password is never sent here.
+async function clipCred(what, btn, label) {
+  btn.disabled = true;
+  const old = btn.textContent;
+  try {
+    const r = await post('/api/router/clip', { what });
+    btn.textContent = r.ok ? `${label} copied` : 'Failed';
+    if (!r.ok) $('#raOut').innerHTML = note('bad', 'Could not copy', r.error || 'Clipboard unavailable.');
+  } catch (e) { btn.textContent = 'Failed'; $('#raOut').innerHTML = note('bad', 'Could not copy', e.message); }
+  setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1800);
+}
+$('#btnRaUser').onclick = (e) => clipCred('login', e.currentTarget, 'Username');
+$('#btnRaPass').onclick = (e) => clipCred('password', e.currentTarget, 'Password');
+
+// ---------- traffic & bandwidth ----------
+// Formats a kbps number as kbit/s or Mbit/s. null = no sample yet (first poll primes deltas).
+function fmtRate(kbps) {
+  if (kbps === null || kbps === undefined) return '–';
+  if (kbps >= 1000) return (kbps / 1000).toFixed(1) + ' Mbit/s';
+  return Math.round(kbps) + ' kbit/s';
+}
+function sigLevel(rssi) {
+  if (rssi === null || rssi === undefined) return 'none';
+  if (rssi >= -60) return 'good'; if (rssi >= -67) return 'good';
+  if (rssi >= -75) return 'warning'; if (rssi >= -82) return 'serious'; return 'critical';
+}
+
+function renderTraffic() {
+  const r = S.traffic;
+  const tb = $('#trafTbl').tBodies[0];
+  if (!r) { tb.innerHTML = '<tr><td colspan="8" class="muted">Press “Start monitoring”.</td></tr>'; return; }
+  if (!r.ok) {
+    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(r.error || 'No data.')}</td></tr>`;
+    $('#trafNote').innerHTML = note('warn', 'Router not queried', r.error || '');
+    return;
+  }
+  $('#trafNote').innerHTML = '';
+  $('#trafWhen').textContent = 'updated ' + fmtTime(r.t);
+
+  // The WAN/uplink interface is the one actually carrying internet traffic (IF1 on ZTE).
+  const wan = (r.interfaces || []).find((i) => i.status === '0') || (r.interfaces || [])[0];
+  $('#trafWanDown').textContent = wan ? fmtRate(wan.downKbps) : '–';
+  $('#trafWanUp').textContent = wan ? fmtRate(wan.upKbps) : '–';
+  const pc = (r.local || []).find((l) => l.downKbps !== null) || (r.local || [])[0];
+  $('#trafPc').textContent = pc ? `${fmtRate(pc.downKbps)} ↓ / ${fmtRate(pc.upKbps)} ↑` : '–';
+  $('#trafSub').textContent = `${(r.clients || []).length} Wi-Fi client(s)`;
+
+  const rows = (r.clients || []).slice().sort((a, b) => (b.rxRateKbps || 0) - (a.rxRateKbps || 0));
+  tb.innerHTML = rows.length ? rows.map((c) => {
+    const old = /11n|11g|11b|11a$/i.test(c.mode || '') || c.width === '20MHz';
+    const h = Math.floor((c.linkSec || 0) / 3600), m = Math.floor(((c.linkSec || 0) % 3600) / 60);
+    return `<tr>
+      <td class="ssid">${c.hostname ? esc(c.hostname) : '<span class="muted">(unknown)</span>'}
+        ${c.ssid ? `<span class="muted small">· ${esc(c.ssid)}</span>` : ''}</td>
+      <td class="mono">${esc(c.ip)}<br><span class="muted small">${esc(c.mac)}</span></td>
+      <td>${esc(c.mode || '')}${c.width ? ' · ' + esc(c.width) : ''}${old ? ' <span class="tag warn">slow</span>' : ''}</td>
+      <td>${badge(sigLevel(c.rssi), c.rssi === null ? '–' : c.rssi + ' dBm')}</td>
+      <td class="num">${c.snr === null || c.snr === undefined ? '–' : c.snr + ' dB'}</td>
+      <td class="num">${fmtRate(c.rxRateKbps)}</td>
+      <td class="num">${fmtRate(c.txRateKbps)}</td>
+      <td>${c.linkSec ? (h ? h + 'h ' : '') + m + 'm' : '–'}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="muted">No Wi-Fi clients reported (wired devices are not listed here).</td></tr>';
+}
+
+async function pollTraffic() {
+  try { S.traffic = await api('/api/traffic'); renderTraffic(); }
+  catch (e) { $('#trafNote').innerHTML = note('bad', 'Could not read traffic', e.message); }
+}
+$('#btnTraf').onclick = () => {
+  const b = $('#btnTraf');
+  if (S.trafTimer) {
+    clearInterval(S.trafTimer); S.trafTimer = null;
+    b.textContent = tr('Start monitoring'); b.classList.add('primary');
+    return;
+  }
+  b.textContent = tr('Stop monitoring'); b.classList.remove('primary');
+  pollTraffic();                          // first poll primes the deltas
+  S.trafTimer = setInterval(pollTraffic, 3000);
+};
+
+// ---------- filters ----------
+$('#range').addEventListener('click', (e) => {
+  const m = e.target.dataset?.m; if (!m) return;
+  S.rangeMin = +m; document.querySelectorAll('#range button').forEach((x) => x.classList.toggle('on', x === e.target));
+  loadHistory();
+});
+$('#bandFilter').addEventListener('click', (e) => {
+  const b = e.target.dataset?.b; if (!b) return;
+  S.band = b; document.querySelectorAll('#bandFilter button').forEach((x) => x.classList.toggle('on', x === e.target));
+  renderScan();
+});
+$('#btnRescan').onclick = () => loadScan(true);
+
+// ---------- loading ----------
+async function loadStatus() { try { S.status = await api('/api/status'); renderStatus(); } catch (e) { $('#connText').textContent = tr('Monitor offline – is the WiFi Monitor window running?'); $('#connDot').style.background = css('--critical'); } }
+async function loadHistory() { try { S.history = await api('/api/history?minutes=' + S.rangeMin); renderHistory(); renderRecs(); } catch {} }
+async function loadScan(refresh) { try { S.scan = await api('/api/scan' + (refresh ? '?refresh=1' : '')); renderScan(); renderRecs(); } catch {} }
+async function loadEvents() { try { S.events = (await api('/api/events')).events || []; renderEvents(); } catch {} }
+async function loadProfiles() { try { const p = (await api('/api/profiles')).profiles || []; $('#profiles').innerHTML = p.length ? p.map((x) => `<span>${esc(x)}</span>`).join('') : '<span class="muted">None</span>'; } catch {} }
+function redrawAll() { renderStatus(); renderHistory(); renderScan(); }
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redrawAll, 150); });
+
+// ---------- language ----------
+$('#langSel').addEventListener('change', (e) => setLang(e.target.value));
+(function initLang() {
+  let saved = 'en';
+  try { saved = localStorage.getItem('wm_lang') || (navigator.language || '').slice(0, 2); } catch {}
+  setLang(['en', 'fr', 'ar'].includes(saved) ? saved : 'en');
+})();
+
+(async function start() {
+  await loadStatus();
+  if (S.status?.config?.lanTools) {
+    $('#lanCard').hidden = false; loadLan(false);
+    if (S.status?.config?.routerCreds) { $('#trafCard').hidden = false; renderTraffic(); }
+  }
+  await Promise.all([loadEvents(), loadHistory(), loadScan(false), loadProfiles()]);
+  const tick = async () => { await loadStatus(); setTimeout(tick, Math.max(2, S.interval) * 1000); };
+  setTimeout(tick, Math.max(2, S.interval) * 1000);
+  setInterval(loadHistory, 30000);
+  setInterval(loadEvents, 15000);
+  setInterval(() => loadScan(false), 60000);
+})();
+</script>
+</body>
+</html>
