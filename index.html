@@ -318,7 +318,7 @@ footer { text-align: center; color: var(--text-3); font-size: 12px; padding-bott
     <div class="tbl-wrap"><table id="lanTbl"><thead><tr>
       <th>Address</th><th>Name</th><th>MAC</th><th>Vendor</th><th></th><th class="num">Ping</th><th>Open ports</th><th></th>
     </tr></thead><tbody></tbody></table></div>
-    <p class="small muted" style="margin:10px 0 0">
+    <p class="small muted" id="lanNoteText" data-noi18n style="margin:10px 0 0">
       Every address in the subnet is pinged, then the ARP table is read: devices that ignore ping still appear
       because they answered ARP. Names come from reverse DNS, so many devices show none.
     </p>
@@ -338,7 +338,7 @@ footer { text-align: center; color: var(--text-3); font-size: 12px; padding-bott
         <th>Device</th><th>Address</th><th>Band</th><th>Signal</th><th class="num">SNR</th>
         <th class="num">Link down</th><th class="num">Link up</th><th>Connected</th>
       </tr></thead><tbody></tbody></table></div>
-      <p class="small muted" style="margin:10px 0 0">
+      <p class="small muted" id="trafNoteText" data-noi18n style="margin:10px 0 0">
         <b>Link down/up</b> is the Wi-Fi rate the radio negotiated with each device — its ceiling, not how much
         it is actually using. The router does not expose per-device byte counters, and a switched LAN hides one
         device's traffic from another, so true bytes-per-second is only available as the <b>internet total</b>
@@ -576,10 +576,176 @@ const TR = {
   'out of 100': { fr: 'sur 100', ar: 'من 100' },
   'No KPIs while disconnected': { fr: 'Aucun indicateur hors connexion', ar: 'لا مؤشرات أثناء عدم الاتصال' },
   'resolver': { fr: 'résolveur', ar: 'المُحلِّل' },
-  'gateway': { fr: 'passerelle', ar: 'البوابة' }
+  'gateway': { fr: 'passerelle', ar: 'البوابة' },
+  // event titles (from the backend)
+  'Channel changed': { fr: 'Changement de canal', ar: 'تغيّرت القناة' },
+  'Connected': { fr: 'Connecté', ar: 'تم الاتصال' },
+  'DNS failure': { fr: 'Échec DNS', ar: 'فشل DNS' },
+  'Disconnected': { fr: 'Déconnecté', ar: 'انقطع الاتصال' },
+  'High router latency': { fr: 'Latence routeur élevée', ar: 'زمن وصول مرتفع للراوتر' },
+  'Monitoring started': { fr: 'Surveillance démarrée', ar: 'بدأت المراقبة' },
+  'Network changed': { fr: 'Changement de réseau', ar: 'تغيّرت الشبكة' },
+  'Packet loss': { fr: 'Perte de paquets', ar: 'فقدان الحزم' },
+  'Roamed to another access point': { fr: 'Changement de point d’accès', ar: 'الانتقال إلى نقطة وصول أخرى' },
+  'Signal recovered': { fr: 'Signal rétabli', ar: 'تعافت الإشارة' },
+  'Weak signal': { fr: 'Signal faible', ar: 'إشارة ضعيفة' },
+  // note titles / bodies (LAN tools)
+  'Network scan failed': { fr: 'Échec de l’analyse réseau', ar: 'فشل فحص الشبكة' },
+  'Port check failed': { fr: 'Échec de la vérification des ports', ar: 'فشل فحص المنافذ' },
+  'No host': { fr: 'Aucun hôte', ar: 'لا مضيف' },
+  'No open ports found.': { fr: 'Aucun port ouvert trouvé.', ar: 'لم يُعثر على منافذ مفتوحة.' },
+  'Could not connect': { fr: 'Connexion impossible', ar: 'تعذّر الاتصال' },
+  'No connection.': { fr: 'Aucune connexion.', ar: 'لا اتصال.' },
+  'The service accepted the connection but sent nothing back.': { fr: 'Le service a accepté la connexion mais n’a rien renvoyé.', ar: 'قبِل الخدمة الاتصال لكنه لم يُرجع شيئاً.' },
+  'TCP connect failed': { fr: 'Échec de la connexion TCP', ar: 'فشل اتصال TCP' },
+  'Type an address, or press “Ports” on a row above.': { fr: 'Saisissez une adresse, ou cliquez sur « Ports » sur une ligne ci-dessus.', ar: 'اكتب عنواناً، أو اضغط «المنافذ» على صف أعلاه.' },
+  'Type an address, or press “TCP” on a row above.': { fr: 'Saisissez une adresse, ou cliquez sur « TCP » sur une ligne ci-dessus.', ar: 'اكتب عنواناً، أو اضغط «TCP» على صف أعلاه.' },
+  'Could not copy': { fr: 'Copie impossible', ar: 'تعذّر النسخ' },
+  'Clipboard unavailable.': { fr: 'Presse-papiers indisponible.', ar: 'الحافظة غير متوفرة.' },
+  // router panel
+  'Router sign-in failed': { fr: 'Échec de connexion au routeur', ar: 'فشل تسجيل الدخول للراوتر' },
+  'Signed in': { fr: 'Connecté', ar: 'تم تسجيل الدخول' },
+  'Not signed in': { fr: 'Non connecté', ar: 'لم يتم تسجيل الدخول' },
+  'Login method': { fr: 'Méthode de connexion', ar: 'طريقة الدخول' },
+  'Response': { fr: 'Réponse', ar: 'الاستجابة' },
+  'Page title': { fr: 'Titre de la page', ar: 'عنوان الصفحة' },
+  'Server header': { fr: 'En-tête serveur', ar: 'ترويسة الخادم' },
+  'Session cookies': { fr: 'Cookies de session', ar: 'كوكيز الجلسة' },
+  'Router message': { fr: 'Message du routeur', ar: 'رسالة الراوتر' },
+  'Lockout': { fr: 'Verrouillage', ar: 'الإقفال' },
+  'Username': { fr: 'Identifiant', ar: 'اسم المستخدم' },
+  'Password': { fr: 'Mot de passe', ar: 'كلمة المرور' },
+  'copied': { fr: 'copié', ar: 'تم نسخه' },
+  'yes': { fr: 'oui', ar: 'نعم' },
+  'no': { fr: 'non', ar: 'لا' },
+  'not attempted': { fr: 'non tenté', ar: 'لم يُحاول' },
+  // traffic + device tags
+  'No data.': { fr: 'Aucune donnée.', ar: 'لا بيانات.' },
+  'Router not queried': { fr: 'Routeur non interrogé', ar: 'لم يُستعلم الراوتر' },
+  'Could not read traffic': { fr: 'Lecture du trafic impossible', ar: 'تعذّرت قراءة حركة البيانات' },
+  'slow': { fr: 'lent', ar: 'بطيء' },
+  'No Wi-Fi clients reported (wired devices are not listed here).': { fr: 'Aucun client Wi-Fi signalé (les appareils filaires ne sont pas listés ici).', ar: 'لا توجد أجهزة Wi-Fi (الأجهزة السلكية غير مدرجة هنا).' },
+  'This computer': { fr: 'Cet ordinateur', ar: 'هذا الحاسوب' },
+  'Router / gateway': { fr: 'Routeur / passerelle', ar: 'الراوتر / البوابة' },
+  'Access point / router': { fr: 'Point d’accès / routeur', ar: 'نقطة وصول / راوتر' },
+  'random MAC': { fr: 'MAC aléatoire', ar: 'MAC عشوائي' },
+  'ARP only': { fr: 'ARP seulement', ar: 'ARP فقط' },
+  '(unknown)': { fr: '(inconnu)', ar: '(غير معروف)' },
+  '(hidden)': { fr: '(masqué)', ar: '(مخفي)' },
+  'none open': { fr: 'aucun ouvert', ar: 'لا شيء مفتوح' },
+  'Subnet is larger than a /24': { fr: 'Le sous-réseau est plus grand qu’un /24', ar: 'الشبكة الفرعية أكبر من /24' },
+  'sub-network': { fr: 'sous-réseau', ar: 'شبكة فرعية' },
+  'This machine': { fr: 'Cette machine', ar: 'هذا الجهاز' },
+  'Sub-networks (behind an access point/router)': { fr: 'Sous-réseaux (derrière un point d’accès/routeur)', ar: 'شبكات فرعية (خلف نقطة وصول/راوتر)' },
+  // alert banners
+  'Windows is hiding Wi-Fi details': { fr: 'Windows masque les détails Wi-Fi', ar: 'يُخفي Windows تفاصيل Wi-Fi' },
+  'loc_alert_body': { en: 'Turn on Settings → Privacy & security → Location → "Location services" and "Let desktop apps access your location", then refresh. Recent Windows 11 versions require it for network names and scans.', fr: 'Activez Paramètres → Confidentialité et sécurité → Emplacement → « Service de localisation » et « Autoriser les applications de bureau à accéder à votre emplacement », puis actualisez. Les versions récentes de Windows 11 l’exigent pour les noms de réseaux et les analyses.', ar: 'فعّل الإعدادات → الخصوصية والأمان → الموقع → «خدمات الموقع» و«السماح لتطبيقات سطح المكتب بالوصول إلى موقعك»، ثم حدّث الصفحة. تتطلب إصدارات Windows 11 الحديثة ذلك لأسماء الشبكات والفحص.' },
+  'Wi-Fi is not connected': { fr: 'Le Wi-Fi n’est pas connecté', ar: 'Wi-Fi غير متصل' },
+  'notconn_alert_body': { en: 'KPIs resume automatically when the laptop reconnects.', fr: 'Les indicateurs reprennent automatiquement à la reconnexion.', ar: 'تستأنف المؤشرات تلقائياً عند إعادة اتصال الجهاز.' },
+  'Data is stale': { fr: 'Données obsolètes', ar: 'البيانات قديمة' },
+  'stale_alert_body': { en: 'The collector has not produced a sample recently. Is the WiFi Monitor window still open?', fr: 'Le collecteur n’a pas produit d’échantillon récemment. La fenêtre WiFi Monitor est-elle toujours ouverte ?', ar: 'لم يُنتج المُجمّع عينة مؤخراً. هل ما زالت نافذة WiFi Monitor مفتوحة؟' }
 };
 let LANG = 'en';
 function tr(s) { if (s === null || s === undefined) return s; const e = TR[String(s).trim()]; return (e && e[LANG]) ? e[LANG] : s; }
+
+// Templated / interpolated strings. Use {name} placeholders filled from `vars`.
+const TR2 = {
+  // dynamic sub-headers
+  scanSub: { en: '{nets} networks · {aps} access points · scanned {ago}', fr: '{nets} réseaux · {aps} points d’accès · analysé {ago}', ar: '{nets} شبكات · {aps} نقطة وصول · فُحص {ago}' },
+  lanSub: { en: '{cidr} · via {iface} · scanned {ago}', fr: '{cidr} · via {iface} · analysé {ago}', ar: '{cidr} · عبر {iface} · فُحص {ago}' },
+  trafSub: { en: '{n} Wi-Fi client(s)', fr: '{n} client(s) Wi-Fi', ar: '{n} جهاز Wi-Fi' },
+  trafUpdated: { en: 'updated {time}', fr: 'mis à jour {time}', ar: 'حُدّث {time}' },
+  lanScopePrivate: { en: 'Targets limited to private address ranges', fr: 'Cibles limitées aux plages d’adresses privées', ar: 'الأهداف مقصورة على نطاقات العناوين الخاصة' },
+  lanScopeAny: { en: 'Targets: any address (-AllowAnyTarget)', fr: 'Cibles : toute adresse (-AllowAnyTarget)', ar: 'الأهداف: أي عنوان (-AllowAnyTarget)' },
+  subnetsFound: { en: '{n} sub-network(s) detected behind another router/AP', fr: '{n} sous-réseau(x) détecté(s) derrière un autre routeur/PA', ar: 'تم اكتشاف {n} شبكة فرعية خلف راوتر/نقطة وصول أخرى' },
+  subnetsFoundBody: { en: 'Pick one in “Subnet to scan” to sweep it: {list}. Devices answer only if that router forwards them (bridged AP) rather than hiding them behind NAT.', fr: 'Choisissez-en un dans « Sous-réseau à analyser » : {list}. Les appareils ne répondent que si ce routeur les relaie (PA en pont) au lieu de les masquer derrière du NAT.', ar: 'اختر واحدة في «الشبكة الفرعية للفحص»: {list}. لا تستجيب الأجهزة إلا إذا مرّرها ذلك الراوتر (نقطة وصول جسرية) بدل إخفائها خلف NAT.' },
+  // empty / transient states
+  emptyEvents: { en: 'No events yet', fr: 'Aucun événement', ar: 'لا أحداث بعد' },
+  emptyNetSamples: { en: 'No connected samples in this range yet', fr: 'Aucun échantillon connecté sur cette plage', ar: 'لا عينات اتصال في هذا النطاق بعد' },
+  emptyBand: { en: 'No networks found for this band', fr: 'Aucun réseau pour cette bande', ar: 'لا شبكات في هذا النطاق' },
+  scanHidden: { en: 'Scan hidden by Windows location setting (see the alert above)', fr: 'Analyse masquée par le paramètre de localisation Windows (voir l’alerte ci-dessus)', ar: 'الفحص مخفي بسبب إعداد الموقع في Windows (انظر التنبيه أعلاه)' },
+  notScanned: { en: 'Not scanned yet. Press “Scan network”.', fr: 'Pas encore analysé. Cliquez sur « Analyser le réseau ».', ar: 'لم يُفحص بعد. اضغط «فحص الشبكة».' },
+  pressStartMon: { en: 'Press “Start monitoring”.', fr: 'Cliquez sur « Démarrer la surveillance ».', ar: 'اضغط «بدء المراقبة».' },
+  speedDownloading: { en: 'Downloading 25 MB and uploading 8 MB to speed.cloudflare.com…', fr: 'Téléchargement de 25 Mo et envoi de 8 Mo vers speed.cloudflare.com…', ar: 'تنزيل 25 ميغابايت ورفع 8 ميغابايت إلى speed.cloudflare.com…' },
+  speedFailed: { en: 'Speed test failed', fr: 'Échec du test de débit', ar: 'فشل اختبار السرعة' },
+  openingTcp: { en: 'Opening TCP connections…', fr: 'Ouverture de connexions TCP…', ar: 'فتح اتصالات TCP…' },
+  // button transient states
+  bScanning: { en: 'Scanning…', fr: 'Analyse…', ar: 'جارٍ الفحص…' },
+  bChecking: { en: 'Checking…', fr: 'Vérification…', ar: 'جارٍ الفحص…' },
+  bConnecting: { en: 'Connecting…', fr: 'Connexion…', ar: 'جارٍ الاتصال…' },
+  bSigningIn: { en: 'Signing in…', fr: 'Connexion…', ar: 'جارٍ تسجيل الدخول…' },
+  bCopied: { en: 'Copied', fr: 'Copié', ar: 'تم النسخ' },
+  bFailed: { en: 'Failed', fr: 'Échec', ar: 'فشل' },
+  couldNotCopy: { en: 'Could not copy', fr: 'Copie impossible', ar: 'تعذّر النسخ' },
+  // channel notes
+  chan24: { en: 'Least crowded of the non-overlapping channels 1/6/11: <b>channel {ch}</b>.', fr: 'Le moins encombré des canaux sans chevauchement 1/6/11 : <b>canal {ch}</b>.', ar: 'الأقل ازدحاماً من القنوات غير المتداخلة 1/6/11: <b>القناة {ch}</b>.' },
+  chan24none: { en: 'No 2.4 GHz access points in range.', fr: 'Aucun point d’accès 2,4 GHz à portée.', ar: 'لا نقاط وصول 2.4 GHz في المدى.' },
+  chan5: { en: 'Quietest non-DFS 80 MHz block: <b>channels {a}–{b}</b> (set channel {a} on the router). DFS channels 52–144 can be clean but the router must leave them if it detects radar.', fr: 'Bloc 80 MHz non-DFS le plus calme : <b>canaux {a}–{b}</b> (réglez le canal {a} sur le routeur). Les canaux DFS 52–144 peuvent être propres, mais le routeur doit les quitter s’il détecte un radar.', ar: 'أهدأ كتلة 80 MHz غير DFS: <b>القنوات {a}–{b}</b> (اضبط القناة {a} على الراوتر). قنوات DFS من 52 إلى 144 قد تكون نظيفة لكن على الراوتر تركها عند اكتشاف الرادار.' },
+  chan5none: { en: 'No 5 GHz access points in range.', fr: 'Aucun point d’accès 5 GHz à portée.', ar: 'لا نقاط وصول 5 GHz في المدى.' },
+  portResult: { en: '{open} of {scanned} port(s) open on {target} · {sec} s', fr: '{open} port(s) ouvert(s) sur {scanned} sur {target} · {sec} s', ar: '{open} من {scanned} منفذ مفتوح على {target} · {sec} ث' },
+  tcpResult: { en: 'Connected to {target}:{port} in {ms} ms · sent {sent} B · received {recv} B{trunc}', fr: 'Connecté à {target}:{port} en {ms} ms · envoyé {sent} o · reçu {recv} o{trunc}', ar: 'تم الاتصال بـ {target}:{port} خلال {ms} ms · أُرسل {sent} بايت · استُقبل {recv} بايت{trunc}' },
+  truncated: { en: ' (truncated)', fr: ' (tronqué)', ar: ' (مقتطع)' },
+  // --- recommendations ---
+  rec_loc_t: { en: 'Allow location access for desktop apps', fr: 'Autoriser l’accès à la localisation pour les applications de bureau', ar: 'اسمح بالوصول إلى الموقع لتطبيقات سطح المكتب' },
+  rec_loc_b: { en: 'Windows hides the network name and the nearby scan until location access is on. Settings → Privacy & security → Location.', fr: 'Windows masque le nom du réseau et l’analyse des réseaux proches tant que l’accès à la localisation est désactivé. Paramètres → Confidentialité et sécurité → Emplacement.', ar: 'يُخفي Windows اسم الشبكة وفحص الشبكات القريبة حتى تُفعّل الوصول إلى الموقع. الإعدادات → الخصوصية والأمان → الموقع.' },
+  rec_notconn_t: { en: 'Not connected', fr: 'Non connecté', ar: 'غير متصل' },
+  rec_notconn_b: { en: 'Reconnect to a Wi-Fi network. History and KPIs continue automatically.', fr: 'Reconnectez-vous à un réseau Wi-Fi. L’historique et les indicateurs continuent automatiquement.', ar: 'أعد الاتصال بشبكة Wi-Fi. يستمر السجل والمؤشرات تلقائياً.' },
+  rec_sigweak_t: { en: 'Signal is weak', fr: 'Le signal est faible', ar: 'الإشارة ضعيفة' },
+  rec_sigweak_b: { en: 'At {rssi} dBm calls and video will stutter. Move closer to the router, remove obstacles, or add a mesh node / access point near this spot.', fr: 'À {rssi} dBm, les appels et la vidéo saccadent. Rapprochez-vous du routeur, retirez les obstacles, ou ajoutez un nœud maillé / point d’accès près de cet endroit.', ar: 'عند {rssi} dBm ستتقطّع المكالمات والفيديو. اقترب من الراوتر، أزل العوائق، أو أضف نقطة وصول/عقدة شبكية قرب هذا المكان.' },
+  rec_sigfair_t: { en: 'Signal is fair', fr: 'Le signal est correct', ar: 'الإشارة مقبولة' },
+  rec_sigfair_b: { en: '{rssi} dBm is fine for browsing but below the -67 dBm usually needed for smooth video calls.', fr: '{rssi} dBm convient pour naviguer mais reste en dessous des -67 dBm généralement requis pour des appels vidéo fluides.', ar: '{rssi} dBm مناسب للتصفّح لكنه دون -67 dBm المطلوبة عادةً لمكالمات فيديو سلسة.' },
+  rec_24has5_t: { en: 'Your network also broadcasts on 5 GHz', fr: 'Votre réseau diffuse aussi en 5 GHz', ar: 'شبكتك تبث أيضاً على 5 GHz' },
+  rec_24has5_b: { en: 'Connect to the 5 GHz band (or enable band steering on the router): it is faster and far less crowded.', fr: 'Connectez-vous à la bande 5 GHz (ou activez le band steering sur le routeur) : elle est plus rapide et bien moins encombrée.', ar: 'اتصل بنطاق 5 GHz (أو فعّل توجيه النطاق على الراوتر): فهو أسرع وأقل ازدحاماً بكثير.' },
+  rec_24no5_t: { en: 'You are on 2.4 GHz', fr: 'Vous êtes en 2,4 GHz', ar: 'أنت على 2.4 GHz' },
+  rec_24no5_b: { en: '2.4 GHz is slower and crowded. If your router supports 5 GHz, enable it.', fr: 'La 2,4 GHz est plus lente et encombrée. Si votre routeur gère la 5 GHz, activez-la.', ar: 'نطاق 2.4 GHz أبطأ ومزدحم. إذا كان راوترك يدعم 5 GHz فعّله.' },
+  rec_overlap_t: { en: 'Channel {ch} overlaps its neighbours', fr: 'Le canal {ch} chevauche ses voisins', ar: 'القناة {ch} تتداخل مع جاراتها' },
+  rec_overlap_b: { en: 'On 2.4 GHz only channels 1, 6 and 11 do not overlap. Set one of them on the router{best}', fr: 'En 2,4 GHz, seuls les canaux 1, 6 et 11 ne se chevauchent pas. Réglez-en un sur le routeur{best}', ar: 'في 2.4 GHz القنوات 1 و6 و11 فقط لا تتداخل. اضبط إحداها على الراوتر{best}' },
+  rec_overlap_best: { en: ' (channel {best} is the least crowded here).', fr: ' (le canal {best} est le moins encombré ici).', ar: ' (القناة {best} هي الأقل ازدحاماً هنا).' },
+  rec_less_t: { en: 'Channel {best} is less crowded', fr: 'Le canal {best} est moins encombré', ar: 'القناة {best} أقل ازدحاماً' },
+  rec_less_b: { en: 'Nearby networks crowd channel {ch}. Switching the router to channel {best} should reduce interference.', fr: 'Les réseaux proches encombrent le canal {ch}. Passer le routeur au canal {best} devrait réduire les interférences.', ar: 'الشبكات القريبة تزدحم على القناة {ch}. تحويل الراوتر إلى القناة {best} يُفترض أن يقلّل التشويش.' },
+  rec_dfs_t: { en: 'Channel {ch} is a DFS (radar) channel', fr: 'Le canal {ch} est un canal DFS (radar)', ar: 'القناة {ch} قناة DFS (رادار)' },
+  rec_dfs_b: { en: '{changes}If you notice short drops, set a fixed non-DFS channel on the router{block}', fr: '{changes}Si vous constatez de brèves coupures, réglez un canal non-DFS fixe sur le routeur{block}', ar: '{changes}إذا لاحظت انقطاعات قصيرة، اضبط قناة ثابتة غير DFS على الراوتر{block}' },
+  rec_dfs_changes: { en: 'The channel changed {n} time(s) in this range. ', fr: 'Le canal a changé {n} fois sur cette plage. ', ar: 'تغيّرت القناة {n} مرة في هذا النطاق. ' },
+  rec_dfs_block: { en: ' such as {ch} (80 MHz).', fr: ' comme {ch} (80 MHz).', ar: ' مثل {ch} (80 MHz).' },
+  rec_dfs_noblock: { en: ' (36–48 or 149–161).', fr: ' (36–48 ou 149–161).', ar: ' (36–48 أو 149–161).' },
+  rec_old_t: { en: 'Old standard in use ({radio})', fr: 'Ancienne norme utilisée ({radio})', ar: 'معيار قديم مُستخدم ({radio})' },
+  rec_old_b: { en: 'Your router or connection uses an old Wi-Fi standard. A Wi-Fi 5/6 router (or enabling ax/ac mode) gives much higher speeds.', fr: 'Votre routeur ou connexion utilise une ancienne norme Wi-Fi. Un routeur Wi-Fi 5/6 (ou l’activation du mode ax/ac) offre des débits bien plus élevés.', ar: 'يستخدم راوترك أو اتصالك معياراً قديماً. راوتر Wi-Fi 5/6 (أو تفعيل وضع ax/ac) يمنح سرعات أعلى بكثير.' },
+  rec_6e_t: { en: 'Your laptop supports Wi-Fi 6E (6 GHz)', fr: 'Votre ordinateur gère le Wi-Fi 6E (6 GHz)', ar: 'جهازك يدعم Wi-Fi 6E (6 GHz)' },
+  rec_6e_near: { en: 'There are 6 GHz networks nearby. If yours offers 6 GHz, connect to it: the band is almost empty.', fr: 'Des réseaux 6 GHz sont à proximité. Si le vôtre propose la 6 GHz, connectez-vous : la bande est presque vide.', ar: 'توجد شبكات 6 GHz قريبة. إذا كانت شبكتك توفّر 6 GHz فاتصل بها: النطاق شبه فارغ.' },
+  rec_6e_none: { en: 'A Wi-Fi 6E/7 router would let you use the nearly empty 6 GHz band.', fr: 'Un routeur Wi-Fi 6E/7 vous permettrait d’utiliser la bande 6 GHz presque vide.', ar: 'راوتر Wi-Fi 6E/7 سيتيح لك استخدام نطاق 6 GHz شبه الفارغ.' },
+  rec_insec_t: { en: 'This network is not secure', fr: 'Ce réseau n’est pas sécurisé', ar: 'هذه الشبكة غير آمنة' },
+  rec_insec_b: { en: 'Traffic can be intercepted. Avoid sensitive work here or use a VPN, and set WPA2/WPA3 on the router if it is yours.', fr: 'Le trafic peut être intercepté. Évitez les tâches sensibles ici ou utilisez un VPN, et réglez WPA2/WPA3 sur le routeur s’il est à vous.', ar: 'يمكن اعتراض حركة البيانات. تجنّب العمل الحسّاس هنا أو استخدم VPN، واضبط WPA2/WPA3 على الراوتر إن كان لك.' },
+  rec_tkip_t: { en: 'TKIP encryption is outdated', fr: 'Le chiffrement TKIP est obsolète', ar: 'تشفير TKIP قديم' },
+  rec_tkip_b: { en: 'Switch the router to WPA2-AES (CCMP) or WPA3. TKIP also caps speed at 54 Mbps.', fr: 'Passez le routeur en WPA2-AES (CCMP) ou WPA3. Le TKIP limite aussi le débit à 54 Mbps.', ar: 'حوّل الراوتر إلى WPA2-AES (CCMP) أو WPA3. كما يحدّ TKIP السرعة عند 54 Mbps.' },
+  rec_rslow_t: { en: 'The router is slow to answer', fr: 'Le routeur répond lentement', ar: 'الراوتر بطيء في الرد' },
+  rec_rslow_b: { en: 'Average {gw} ms to the router despite a good signal: likely interference, a busy channel, or an overloaded router. Try another channel or reboot the router.', fr: 'Moyenne de {gw} ms vers le routeur malgré un bon signal : probablement des interférences, un canal chargé ou un routeur surchargé. Essayez un autre canal ou redémarrez le routeur.', ar: 'متوسط {gw} ms إلى الراوتر رغم إشارة جيدة: غالباً تشويش أو قناة مزدحمة أو راوتر محمّل. جرّب قناة أخرى أو أعد تشغيل الراوتر.' },
+  rec_loss_t: { en: 'Packets are being lost on Wi-Fi', fr: 'Des paquets sont perdus sur le Wi-Fi', ar: 'تُفقد حزم على Wi-Fi' },
+  rec_loss_b: { en: 'Average {loss}% loss to the router. Typical causes: weak signal, interference, or a crowded channel.', fr: 'Perte moyenne de {loss}% vers le routeur. Causes typiques : signal faible, interférences ou canal encombré.', ar: 'متوسط فقدان {loss}% إلى الراوتر. الأسباب الشائعة: إشارة ضعيفة أو تشويش أو قناة مزدحمة.' },
+  rec_jit_t: { en: 'Unstable latency (jitter)', fr: 'Latence instable (gigue)', ar: 'زمن وصول غير مستقر (تذبذب)' },
+  rec_jit_b: { en: 'Average {jit} ms jitter to the router hurts calls and gaming. Fix interference first; prefer 5 GHz.', fr: 'Une gigue moyenne de {jit} ms vers le routeur nuit aux appels et au jeu. Corrigez d’abord les interférences ; préférez la 5 GHz.', ar: 'تذبذب متوسط {jit} ms إلى الراوتر يضر بالمكالمات والألعاب. عالج التشويش أولاً؛ وفضّل 5 GHz.' },
+  rec_delay_t: { en: 'Delay is beyond your Wi-Fi', fr: 'Le délai est au-delà de votre Wi-Fi', ar: 'التأخير خارج نطاق Wi-Fi لديك' },
+  rec_delay_b: { en: 'Wi-Fi is fast ({gw} ms to the router) but the internet takes {net} ms. Look at the internet line, the ISP, or the VPN/proxy.', fr: 'Le Wi-Fi est rapide ({gw} ms vers le routeur) mais internet prend {net} ms. Regardez la ligne internet, le FAI ou le VPN/proxy.', ar: 'Wi-Fi سريع ({gw} ms إلى الراوتر) لكن الإنترنت يستغرق {net} ms. تحقّق من خط الإنترنت أو المزوّد أو VPN/الوكيل.' },
+  rec_dns_t: { en: 'DNS lookups are slow', fr: 'Les résolutions DNS sont lentes', ar: 'استعلامات DNS بطيئة' },
+  rec_dns_b: { en: 'Average {dns} ms per lookup. Try a faster resolver (1.1.1.1 or 8.8.8.8) on the router, unless your company requires its own DNS.', fr: 'Moyenne de {dns} ms par résolution. Essayez un résolveur plus rapide (1.1.1.1 ou 8.8.8.8) sur le routeur, sauf si votre entreprise impose son propre DNS.', ar: 'متوسط {dns} ms لكل استعلام. جرّب مُحلّلاً أسرع (1.1.1.1 أو 8.8.8.8) على الراوتر، ما لم تفرض شركتك DNS خاصاً.' },
+  rec_icmp_t: { en: 'Ping to the internet is blocked', fr: 'Le ping vers internet est bloqué', ar: 'ping إلى الإنترنت محظور' },
+  rec_icmp_b: { en: 'This network blocks ICMP, so internet latency is measured with a TCP connection to port 443 instead. Packet loss is measured to the router only.', fr: 'Ce réseau bloque l’ICMP ; la latence internet est donc mesurée via une connexion TCP au port 443. La perte de paquets n’est mesurée que vers le routeur.', ar: 'تحظر هذه الشبكة ICMP، لذا يُقاس زمن وصول الإنترنت باتصال TCP على المنفذ 443. ويُقاس فقدان الحزم إلى الراوتر فقط.' },
+  rec_link_t: { en: 'Link rate is low for this signal', fr: 'Le débit du lien est faible pour ce signal', ar: 'معدل الوصلة منخفض لهذه الإشارة' },
+  rec_link_b: { en: 'Only {rx} Mbps with a good signal. Check the router channel width (use 80 MHz on 5 GHz) and update the Wi-Fi driver.', fr: 'Seulement {rx} Mbps avec un bon signal. Vérifiez la largeur de canal du routeur (80 MHz en 5 GHz) et mettez à jour le pilote Wi-Fi.', ar: 'فقط {rx} Mbps رغم إشارة جيدة. تحقّق من عرض قناة الراوتر (استخدم 80 MHz على 5 GHz) وحدّث تعريف Wi-Fi.' },
+  rec_roam_t: { en: 'Frequent roaming', fr: 'Itinérance fréquente', ar: 'تجوال متكرر' },
+  rec_roam_b: { en: '{roams} access-point switches in this range. Access points may overlap too much; lower their transmit power or enable 802.11k/v/r.', fr: '{roams} changements de point d’accès sur cette plage. Les points d’accès se chevauchent peut-être trop ; réduisez leur puissance d’émission ou activez le 802.11k/v/r.', ar: '{roams} تبديلاً لنقاط الوصول في هذا النطاق. قد تتداخل نقاط الوصول كثيراً؛ قلّل طاقة إرسالها أو فعّل 802.11k/v/r.' },
+  rec_disc_t: { en: 'Repeated disconnections', fr: 'Déconnexions répétées', ar: 'انقطاعات متكررة' },
+  rec_disc_b: { en: '{disc} disconnections in this range. Update the Wi-Fi driver and, in Device Manager, disable "Allow the computer to turn off this device to save power" for the adapter.', fr: '{disc} déconnexions sur cette plage. Mettez à jour le pilote Wi-Fi et, dans le Gestionnaire de périphériques, désactivez « Autoriser l’ordinateur à éteindre ce périphérique pour économiser l’énergie » pour la carte.', ar: '{disc} انقطاعاً في هذا النطاق. حدّث تعريف Wi-Fi، وفي إدارة الأجهزة عطّل «السماح للكمبيوتر بإيقاف هذا الجهاز لتوفير الطاقة» للبطاقة.' },
+  rec_bottle_t: { en: 'The internet line is the bottleneck', fr: 'La ligne internet est le goulot d’étranglement', ar: 'خط الإنترنت هو عنق الزجاجة' },
+  rec_bottle_b: { en: 'Speed test {down} Mbps vs a {rx} Mbps Wi-Fi link: Wi-Fi is not what limits you.', fr: 'Test de débit {down} Mbps contre un lien Wi-Fi de {rx} Mbps : ce n’est pas le Wi-Fi qui vous limite.', ar: 'اختبار السرعة {down} Mbps مقابل وصلة Wi-Fi بسعة {rx} Mbps: ليس Wi-Fi ما يحدّك.' },
+  rec_ok_t: { en: 'Everything looks healthy', fr: 'Tout semble en bonne santé', ar: 'كل شيء يبدو سليماً' },
+  rec_ok_b: { en: 'Signal, latency, loss and DNS are all within good ranges. Keep monitoring to catch intermittent issues.', fr: 'Signal, latence, perte et DNS sont tous dans de bonnes plages. Continuez la surveillance pour détecter les problèmes intermittents.', ar: 'الإشارة وزمن الوصول والفقدان وDNS كلها ضمن نطاقات جيدة. تابع المراقبة لرصد المشكلات المتقطّعة.' }
+};
+function t(key, vars) {
+  const e = TR2[key];
+  let s = (e && (e[LANG] || e.en)) || key;
+  if (vars) for (const k in vars) s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+  return s;
+}
 
 function applyI18n() {
   const sel = 'h2, h3, label, th, option, a.btn, p.small, .stat-inline, .sub, .auto-speed span, label .muted, #btnRescan, #btnTheme, #btnSpeed, #btnNcHttp, #btnNcCopy, #ncView button, #range button, #bandFilter button';
@@ -605,6 +771,23 @@ function applyI18n() {
   });
 }
 
+// Long notes that contain <b> markup: translated as whole HTML blocks.
+const NOTES = {
+  lanNoteText: {
+    en: 'Every address in the subnet is pinged, then the ARP table is read: devices that ignore ping still appear because they answered ARP. Names come from reverse DNS, so many devices show none.',
+    fr: 'Chaque adresse du sous-réseau est pingée, puis la table ARP est lue : les appareils qui ignorent le ping apparaissent quand même car ils ont répondu à l’ARP. Les noms viennent du DNS inverse, donc beaucoup d’appareils n’en affichent aucun.',
+    ar: 'يتم اختبار كل عنوان في الشبكة الفرعية بـ ping ثم تُقرأ جدول ARP: الأجهزة التي تتجاهل ping تظهر رغم ذلك لأنها ردّت على ARP. تأتي الأسماء من DNS العكسي، لذا لا يظهر لكثير من الأجهزة اسم.'
+  },
+  trafNoteText: {
+    en: '<b>Link down/up</b> is the Wi-Fi rate the radio negotiated with each device — its ceiling, not how much it is actually using. The router does not expose per-device byte counters, and a switched LAN hides one device\'s traffic from another, so true bytes-per-second is only available as the <b>internet total</b> (all devices combined, from the router\'s WAN counters) and for <b>this PC</b> (from Windows). A device on a weak signal or an old standard (11n, 20 MHz) is the one dragging the shared airtime.',
+    fr: '<b>Lien desc./mont.</b> est le débit Wi-Fi négocié par la radio avec chaque appareil — son plafond, pas ce qu\'il utilise réellement. Le routeur n\'expose pas de compteurs d\'octets par appareil, et un LAN commuté masque le trafic d\'un appareil aux autres ; le vrai débit en octets/s n\'est donc disponible que comme <b>total internet</b> (tous appareils confondus, depuis les compteurs WAN du routeur) et pour <b>ce PC</b> (depuis Windows). Un appareil à faible signal ou sur une vieille norme (11n, 20 MHz) est celui qui pénalise le temps d\'antenne partagé.',
+    ar: '<b>الوصلة نزولاً/صعوداً</b> هي معدل Wi-Fi الذي تفاوض عليه الراديو مع كل جهاز — سقفه، لا ما يستخدمه فعلاً. لا يوفّر الراوتر عدّادات بايت لكل جهاز، وشبكة LAN المبدّلة تُخفي حركة جهاز عن آخر، لذا لا يتوفّر معدل البايت/ثانية الحقيقي إلا كـ <b>إجمالي الإنترنت</b> (كل الأجهزة مجتمعة، من عدّادات WAN في الراوتر) ولـ <b>هذا الجهاز</b> (من Windows). الجهاز ذو الإشارة الضعيفة أو المعيار القديم (11n، 20 MHz) هو من يستنزف وقت البث المشترك.'
+  }
+};
+function applyNotes() {
+  for (const id in NOTES) { const el = document.getElementById(id); if (el) el.innerHTML = NOTES[id][LANG] || NOTES[id].en; }
+}
+
 function setLang(l) {
   LANG = (['en', 'fr', 'ar'].includes(l)) ? l : 'en';
   try { localStorage.setItem('wm_lang', LANG); } catch {}
@@ -613,6 +796,7 @@ function setLang(l) {
   root.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
   const ls = $('#langSel'); if (ls) ls.value = LANG;
   applyI18n();
+  applyNotes();
   // Re-render dynamic content so JS-generated labels pick up the language.
   try { if (S.status) renderStatus(); if (S.history) renderHistory(); if (S.scan) renderScan(); renderEvents(); if (S.lan) { renderLanIfaces(); renderLan(); } } catch {}
 }
@@ -862,11 +1046,11 @@ function renderStatus() {
 
   // alerts
   const al = [];
-  if (st.error) al.push(['crit', 'Collector error', st.error]);
-  if (L.locationBlocked || (S.scan && S.scan.locationBlocked)) al.push(['warn', 'Windows is hiding Wi-Fi details', 'Turn on Settings → Privacy & security → Location → "Location services" and "Let desktop apps access your location", then refresh. Recent Windows 11 versions require it for network names and scans.']);
-  if (!L.connected && !L.locationBlocked) al.push(['crit', 'Wi-Fi is not connected', 'KPIs resume automatically when the laptop reconnects.']);
-  if (st.latest && Date.now() - L.t > Math.max(30, st.config.intervalSec * 4) * 1000) al.push(['warn', 'Data is stale', 'The collector has not produced a sample recently. Is the WiFi Monitor window still open?']);
-  $('#alerts').innerHTML = al.map(([k, t, d]) => `<div class="alert ${k}">${badge(k === 'crit' ? 'critical' : 'warning', '')}<div><b>${esc(t)}</b><span class="muted">${esc(d)}</span></div></div>`).join('');
+  if (st.error) al.push(['crit', tr('Collector error'), st.error]);
+  if (L.locationBlocked || (S.scan && S.scan.locationBlocked)) al.push(['warn', tr('Windows is hiding Wi-Fi details'), tr('loc_alert_body')]);
+  if (!L.connected && !L.locationBlocked) al.push(['crit', tr('Wi-Fi is not connected'), tr('notconn_alert_body')]);
+  if (st.latest && Date.now() - L.t > Math.max(30, st.config.intervalSec * 4) * 1000) al.push(['warn', tr('Data is stale'), tr('stale_alert_body')]);
+  $('#alerts').innerHTML = al.map(([k, tt, d]) => `<div class="alert ${k}">${badge(k === 'crit' ? 'critical' : 'warning', '')}<div><b>${esc(tt)}</b><span class="muted">${esc(d)}</span></div></div>`).join('');
 
   // score
   const [lvl, lbl] = L.connected ? G.score(L.score) : ['critical', 'Offline'];
@@ -958,7 +1142,7 @@ function renderHistory() {
     return `<tr class="${n.ssid === mine ? 'mine' : ''}"><td class="ssid" title="${esc(n.ssid)}">${esc(n.ssid)} ${n.ssid === mine ? '<span class="tag you">now</span>' : ''}</td>
     <td class="num">${badge(g, num(n.avgScore))}</td><td class="num">${num(n.avgRssi)} dBm</td><td class="num">${num(n.avgLatency)} ms</td><td class="num">${num(n.avgLoss, 1)}%</td>
     <td class="num">${num(n.avgDns)} ms</td><td class="num">${num(n.avgRx)} Mbps</td><td class="num">${n.accessPoints}</td><td>${esc((n.bands || []).map((b) => b + ' GHz').join(', '))}</td><td>${esc(ago(n.lastSeen))}</td></tr>`;
-  }).join('') : `<tr><td colspan="10" class="empty">No connected samples in this range yet</td></tr>`;
+  }).join('') : `<tr><td colspan="10" class="empty">${esc(t('emptyNetSamples'))}</td></tr>`;
 }
 function renderLegends() {
   const L = { lat: [['Router', '--s1'], ['Internet', '--s2'], ['DNS', '--s3']], loss: [['Router', '--s1'], ['Internet', '--s2']], jit: [['Router', '--s1'], ['Internet', '--s2']], rate: [['Receive', '--s1'], ['Transmit', '--s2']] };
@@ -975,7 +1159,7 @@ function renderScan() {
   const sc = S.scan; if (!sc) return;
   const L = S.status?.latest || {};
   const rows = flatBssids().filter((b) => S.band === 'all' || String(b.band) === S.band).sort((a, b) => (b.signal ?? 0) - (a.signal ?? 0));
-  $('#scanSub').textContent = `${(sc.networks || []).length} networks · ${flatBssids().length} access points · scanned ${ago(sc.t)}`;
+  $('#scanSub').textContent = t('scanSub', { nets: (sc.networks || []).length, aps: flatBssids().length, ago: ago(sc.t) });
   $('#nearby tbody').innerHTML = rows.length ? rows.map((b) => {
     const me = L.bssid && b.bssid && b.bssid.toLowerCase() === String(L.bssid).toLowerCase();
     const sameNet = L.ssid && b.ssid === L.ssid;
@@ -983,7 +1167,7 @@ function renderScan() {
       <td class="small muted">${esc(b.bssid)}</td><td>${esc(b.band ? b.band + ' GHz' : '–')}</td><td class="num">${num(b.channel)}${isDfs(b.channel, b.band) ? ' <span class="tag">DFS</span>' : ''}</td>
       <td><span class="sig"><span class="track"><span class="fill" style="width:${b.signal ?? 0}%"></span></span>${num(b.rssi)} dBm</span></td>
       <td>${securityLabel(b.auth, b.cipher)}</td><td>${esc(b.radio || '–')}</td><td class="num">${num(b.stations)}</td><td class="num">${b.chanUtil === null || b.chanUtil === undefined ? '–' : num(b.chanUtil) + '%'}</td></tr>`;
-  }).join('') : `<tr><td colspan="9" class="empty">${sc.locationBlocked ? 'Scan hidden by Windows location setting (see the alert above)' : 'No networks found for this band'}</td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty">${esc(sc.locationBlocked ? t('scanHidden') : t('emptyBand'))}</td></tr>`;
   renderChannels();
 }
 function securityLabel(auth, cipher) {
@@ -1011,7 +1195,7 @@ function renderChannels() {
   const o24 = congestion([1, 6, 11], others.filter((b) => String(b.band) === '2.4'), true).sort((a, b) => a.value - b.value);
   const best24 = o24[0]?.ch;
   barChart($('#c24'), { bars: c24.map((x) => ({ label: String(x.ch), value: x.value, aps: x.aps, mine: String(L.band) === '2.4' && L.channel === x.ch, best: x.ch === best24 })) });
-  $('#n24').innerHTML = b24.length ? `Least crowded of the non-overlapping channels 1/6/11: <b>channel ${best24}</b>.` : '<span class="muted">No 2.4 GHz access points in range.</span>';
+  $('#n24').innerHTML = b24.length ? t('chan24', { ch: best24 }) : `<span class="muted">${esc(t('chan24none'))}</span>`;
   // 5 GHz
   const b5 = all.filter((b) => String(b.band) === '5');
   const chans5 = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165];
@@ -1025,7 +1209,7 @@ function renderChannels() {
     .sort((a, b) => (a.dfs - b.dfs) || (a.v - b.v));
   const bestBlock = scored[0];
   barChart($('#c5'), { bars: c5.map((x) => ({ label: String(x.ch), value: x.value, aps: x.aps, dfs: isDfs(x.ch, '5'), mine: String(L.band) === '5' && L.channel === x.ch, best: bestBlock && x.ch === bestBlock.bl[0] })) });
-  $('#n5').innerHTML = b5.length ? `Quietest non-DFS 80 MHz block: <b>channels ${bestBlock.bl[0]}–${bestBlock.bl[3]}</b> (set channel ${bestBlock.bl[0]} on the router). DFS channels 52–144 can be clean but the router must leave them if it detects radar.` : '<span class="muted">No 5 GHz access points in range.</span>';
+  $('#n5').innerHTML = b5.length ? t('chan5', { a: bestBlock.bl[0], b: bestBlock.bl[3] }) : `<span class="muted">${esc(t('chan5none'))}</span>`;
   S.best = { ch24: best24, block5: bestBlock?.bl };
 }
 
@@ -1034,8 +1218,8 @@ function renderEvents() {
   const lvl = { info: 'none', warn: 'warning', good: 'good', serious: 'serious', critical: 'critical' };
   $('#events').innerHTML = S.events.length ? S.events.slice(0, 200).map((e) => {
     const s = STATUS[lvl[e.level] || 'none'];
-    return `<div class="ev"><span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i></span><div><b>${esc(e.title)}</b><div class="d">${esc(e.detail)}</div></div><span class="when" title="${esc(fmtFull(e.t))}">${esc(fmtFull(e.t))}</span></div>`;
-  }).join('') : '<div class="empty">No events yet</div>';
+    return `<div class="ev"><span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i></span><div><b>${esc(tr(e.title))}</b><div class="d">${esc(e.detail)}</div></div><span class="when" title="${esc(fmtFull(e.t))}">${esc(fmtFull(e.t))}</span></div>`;
+  }).join('') : `<div class="empty">${esc(t('emptyEvents'))}</div>`;
 }
 
 // ---------- recommendations ----------
@@ -1048,41 +1232,42 @@ function renderRecs() {
   const scanAll = flatBssids();
   const evIn = (title) => S.events.filter((e) => e.title === title && e.t >= Date.now() - S.rangeMin * 60e3).length;
 
-  if (L.locationBlocked) add('warning', 'Allow location access for desktop apps', 'Windows hides the network name and the nearby scan until location access is on. Settings → Privacy & security → Location.');
-  if (!L.connected) { add('critical', 'Not connected', 'Reconnect to a Wi-Fi network. History and KPIs continue automatically.'); }
+  if (L.locationBlocked) add('warning', t('rec_loc_t'), t('rec_loc_b'));
+  if (!L.connected) { add('critical', t('rec_notconn_t'), t('rec_notconn_b')); }
   else {
-    if (L.rssi < -75) add('serious', 'Signal is weak', `At ${L.rssi} dBm calls and video will stutter. Move closer to the router, remove obstacles, or add a mesh node / access point near this spot.`);
-    else if (L.rssi < -67) add('warning', 'Signal is fair', `${L.rssi} dBm is fine for browsing but below the -67 dBm usually needed for smooth video calls.`);
+    if (L.rssi < -75) add('serious', t('rec_sigweak_t'), t('rec_sigweak_b', { rssi: L.rssi }));
+    else if (L.rssi < -67) add('warning', t('rec_sigfair_t'), t('rec_sigfair_b', { rssi: L.rssi }));
     if (String(L.band) === '2.4') {
       const has5 = scanAll.some((b) => b.ssid === L.ssid && String(b.band) !== '2.4');
-      add('warning', has5 ? 'Your network also broadcasts on 5 GHz' : 'You are on 2.4 GHz', has5 ? 'Connect to the 5 GHz band (or enable band steering on the router): it is faster and far less crowded.' : '2.4 GHz is slower and crowded. If your router supports 5 GHz, enable it.');
-      if (![1, 6, 11].includes(L.channel)) add('serious', `Channel ${L.channel} overlaps its neighbours`, 'On 2.4 GHz only channels 1, 6 and 11 do not overlap. Set one of them on the router' + (S.best?.ch24 ? ` (channel ${S.best.ch24} is the least crowded here).` : '.'));
-      else if (S.best?.ch24 && S.best.ch24 !== L.channel) add('warning', `Channel ${S.best.ch24} is less crowded`, `Nearby networks crowd channel ${L.channel}. Switching the router to channel ${S.best.ch24} should reduce interference.`);
+      add('warning', has5 ? t('rec_24has5_t') : t('rec_24no5_t'), has5 ? t('rec_24has5_b') : t('rec_24no5_b'));
+      if (![1, 6, 11].includes(L.channel)) add('serious', t('rec_overlap_t', { ch: L.channel }), t('rec_overlap_b', { best: S.best?.ch24 ? t('rec_overlap_best', { best: S.best.ch24 }) : '.' }));
+      else if (S.best?.ch24 && S.best.ch24 !== L.channel) add('warning', t('rec_less_t', { best: S.best.ch24 }), t('rec_less_b', { ch: L.channel, best: S.best.ch24 }));
     }
     if (isDfs(L.channel, L.band)) {
       const changes = evIn('Channel changed');
-      add(changes ? 'serious' : 'warning', `Channel ${L.channel} is a DFS (radar) channel`, (changes ? `The channel changed ${changes} time(s) in this range. ` : '') + 'If you notice short drops, set a fixed non-DFS channel on the router' + (S.best?.block5 ? ` such as ${S.best.block5[0]} (80 MHz).` : ' (36–48 or 149–161).'));
+      add(changes ? 'serious' : 'warning', t('rec_dfs_t', { ch: L.channel }),
+        t('rec_dfs_b', { changes: changes ? t('rec_dfs_changes', { n: changes }) : '', block: S.best?.block5 ? t('rec_dfs_block', { ch: S.best.block5[0] }) : t('rec_dfs_noblock') }));
     }
-    if (/802\.11(b|g|a)$/i.test(L.radio || '') || /802\.11n$/i.test(L.radio || '')) add('warning', `Old standard in use (${L.radio})`, 'Your router or connection uses an old Wi-Fi standard. A Wi-Fi 5/6 router (or enabling ax/ac mode) gives much higher speeds.');
-    if (/6E/i.test(L.adapterDescription || '') && String(L.band) !== '6') add('none', 'Your laptop supports Wi-Fi 6E (6 GHz)', scanAll.some((b) => String(b.band) === '6') ? 'There are 6 GHz networks nearby. If yours offers 6 GHz, connect to it: the band is almost empty.' : 'A Wi-Fi 6E/7 router would let you use the nearly empty 6 GHz band.');
-    if (/open|ouvert|ouvrir|abierta|offen/i.test(L.auth || '') || /wep/i.test(L.cipher || '')) add('critical', 'This network is not secure', 'Traffic can be intercepted. Avoid sensitive work here or use a VPN, and set WPA2/WPA3 on the router if it is yours.');
-    else if (/tkip/i.test(L.cipher || '')) add('serious', 'TKIP encryption is outdated', 'Switch the router to WPA2-AES (CCMP) or WPA3. TKIP also caps speed at 54 Mbps.');
+    if (/802\.11(b|g|a)$/i.test(L.radio || '') || /802\.11n$/i.test(L.radio || '')) add('warning', t('rec_old_t', { radio: L.radio }), t('rec_old_b'));
+    if (/6E/i.test(L.adapterDescription || '') && String(L.band) !== '6') add('none', t('rec_6e_t'), scanAll.some((b) => String(b.band) === '6') ? t('rec_6e_near') : t('rec_6e_none'));
+    if (/open|ouvert|ouvrir|abierta|offen/i.test(L.auth || '') || /wep/i.test(L.cipher || '')) add('critical', t('rec_insec_t'), t('rec_insec_b'));
+    else if (/tkip/i.test(L.cipher || '')) add('serious', t('rec_tkip_t'), t('rec_tkip_b'));
     const gw = avg((p) => p.gwLatency), net = avg((p) => p.netLatency ?? p.tcpLatency), dns = avg((p) => p.dnsMs);
     const loss = avg((p) => p.gwLoss), jit = avg((p) => p.gwJitter);
-    if (gw !== null && gw > 30 && (L.rssi ?? -100) > -67) add('serious', 'The router is slow to answer', `Average ${gw.toFixed(0)} ms to the router despite a good signal: likely interference, a busy channel, or an overloaded router. Try another channel or reboot the router.`);
-    if (loss !== null && loss > 1) add('serious', 'Packets are being lost on Wi-Fi', `Average ${loss.toFixed(1)}% loss to the router. Typical causes: weak signal, interference, or a crowded channel.`);
-    if (jit !== null && jit > 15) add('warning', 'Unstable latency (jitter)', `Average ${jit.toFixed(1)} ms jitter to the router hurts calls and gaming. Fix interference first; prefer 5 GHz.`);
-    if (net !== null && gw !== null && net > 100 && gw < 20) add('warning', 'Delay is beyond your Wi-Fi', `Wi-Fi is fast (${gw.toFixed(0)} ms to the router) but the internet takes ${net.toFixed(0)} ms. Look at the internet line, the ISP, or the VPN/proxy.`);
-    if (dns !== null && dns > 120) add('warning', 'DNS lookups are slow', `Average ${dns.toFixed(0)} ms per lookup. Try a faster resolver (1.1.1.1 or 8.8.8.8) on the router, unless your company requires its own DNS.`);
-    if (L.icmpBlocked) add('none', 'Ping to the internet is blocked', 'This network blocks ICMP, so internet latency is measured with a TCP connection to port 443 instead. Packet loss is measured to the router only.');
-    if (L.rx && L.rx < 100 && (L.rssi ?? -100) > -65) add('warning', 'Link rate is low for this signal', `Only ${L.rx} Mbps with a good signal. Check the router channel width (use 80 MHz on 5 GHz) and update the Wi-Fi driver.`);
+    if (gw !== null && gw > 30 && (L.rssi ?? -100) > -67) add('serious', t('rec_rslow_t'), t('rec_rslow_b', { gw: gw.toFixed(0) }));
+    if (loss !== null && loss > 1) add('serious', t('rec_loss_t'), t('rec_loss_b', { loss: loss.toFixed(1) }));
+    if (jit !== null && jit > 15) add('warning', t('rec_jit_t'), t('rec_jit_b', { jit: jit.toFixed(1) }));
+    if (net !== null && gw !== null && net > 100 && gw < 20) add('warning', t('rec_delay_t'), t('rec_delay_b', { gw: gw.toFixed(0), net: net.toFixed(0) }));
+    if (dns !== null && dns > 120) add('warning', t('rec_dns_t'), t('rec_dns_b', { dns: dns.toFixed(0) }));
+    if (L.icmpBlocked) add('none', t('rec_icmp_t'), t('rec_icmp_b'));
+    if (L.rx && L.rx < 100 && (L.rssi ?? -100) > -65) add('warning', t('rec_link_t'), t('rec_link_b', { rx: L.rx }));
     const roams = evIn('Roamed to another access point');
-    if (roams >= 5) add('warning', 'Frequent roaming', `${roams} access-point switches in this range. Access points may overlap too much; lower their transmit power or enable 802.11k/v/r.`);
+    if (roams >= 5) add('warning', t('rec_roam_t'), t('rec_roam_b', { roams }));
     const disc = evIn('Disconnected');
-    if (disc >= 2) add('serious', 'Repeated disconnections', `${disc} disconnections in this range. Update the Wi-Fi driver and, in Device Manager, disable "Allow the computer to turn off this device to save power" for the adapter.`);
-    if (S.speed?.ok && L.rx && S.speed.downMbps < L.rx * 0.25) add('none', 'The internet line is the bottleneck', `Speed test ${S.speed.downMbps} Mbps vs a ${L.rx} Mbps Wi-Fi link: Wi-Fi is not what limits you.`);
+    if (disc >= 2) add('serious', t('rec_disc_t'), t('rec_disc_b', { disc }));
+    if (S.speed?.ok && L.rx && S.speed.downMbps < L.rx * 0.25) add('none', t('rec_bottle_t'), t('rec_bottle_b', { down: S.speed.downMbps, rx: L.rx }));
   }
-  if (!recs.length) add('good', 'Everything looks healthy', 'Signal, latency, loss and DNS are all within good ranges. Keep monitoring to catch intermittent issues.');
+  if (!recs.length) add('good', t('rec_ok_t'), t('rec_ok_b'));
   const order = { critical: 0, serious: 1, warning: 2, none: 3, good: 4 };
   recs.sort((a, b) => order[a.level] - order[b.level]);
   $('#recs').innerHTML = recs.map((r) => { const s = STATUS[r.level]; return `<li><span class="status ${s.cls}"><i aria-hidden="true">${s.icon}</i></span><div><b>${esc(r.title)}</b><span class="muted">${esc(r.text)}</span></div></li>`; }).join('');
@@ -1093,13 +1278,13 @@ async function runSpeedTest(auto) {
   if (S.speedBusy) return;                 // never overlap runs (auto tick + manual click)
   S.speedBusy = true;
   const b = $('#btnSpeed'); b.disabled = true; b.textContent = auto ? tr('Auto-testing…') : tr('Testing… (≈20 s)');
-  if (!auto) $('#speedOut').innerHTML = '<span class="muted small">Downloading 25 MB and uploading 8 MB to speed.cloudflare.com…</span>';
+  if (!auto) $('#speedOut').innerHTML = `<span class="muted small">${esc(t('speedDownloading'))}</span>`;
   try {
     const r = await api('/api/speedtest', { method: 'POST', headers: { 'X-WifiMonitor': '1' } });
     S.speed = r;
     $('#speedOut').innerHTML = r.ok
       ? `<div class="tiles"><div class="tile"><div class="k">${esc(tr('Download'))}</div><div class="v">${num(r.downMbps, 1)}<small>Mbps</small></div></div><div class="tile"><div class="k">${esc(tr('Upload'))}</div><div class="v">${num(r.upMbps, 1)}<small>Mbps</small></div></div><div class="tile"><div class="k">${esc(tr('HTTPS round trip'))}</div><div class="v">${num(r.latencyMs)}<small>ms</small></div></div><div class="tile"><div class="k">${esc(tr('Tested'))}</div><div class="v" style="font-size:16px">${esc(fmtTime(r.t))}</div><div class="hint">${esc(r.server)}${$('#autoSpeed').checked ? ' · ' + esc(tr('auto')) : ''}</div></div></div>`
-      : `<div class="alert warn">${badge('warning', '')}<div><b>Speed test failed</b><span class="muted">${esc(r.error)} — a proxy or firewall may block speed.cloudflare.com.</span></div></div>`;
+      : `<div class="alert warn">${badge('warning', '')}<div><b>${esc(t('speedFailed'))}</b><span class="muted">${esc(r.error)} — a proxy or firewall may block speed.cloudflare.com.</span></div></div>`;
     renderRecs();
   } catch (e) { if (!auto) $('#speedOut').textContent = 'Speed test failed: ' + e.message; }
   b.disabled = false; b.textContent = tr('Run speed test');
@@ -1148,16 +1333,14 @@ function renderLanIfaces() {
   const cur = sel.value;
   const localOpts = list.map((i) => `<option value="${esc(i.cidr)}">${esc(i.cidr)} — ${esc(i.name)}${i.gateway ? ' (gw ' + esc(i.gateway) + ')' : ''}</option>`).join('');
   // Routed sub-networks: other subnets this PC can reach through a second router/AP.
-  const subOpts = routed.map((r) => `<option value="${esc(r.cidr)}">${esc(r.cidr)} — sub-network (via ${esc(r.via)})</option>`).join('');
+  const subOpts = routed.map((r) => `<option value="${esc(r.cidr)}">${esc(r.cidr)} — ${esc(tr('sub-network'))} (${esc(tr('via'))} ${esc(r.via)})</option>`).join('');
   sel.innerHTML = subOpts
-    ? `<optgroup label="This machine">${localOpts}</optgroup><optgroup label="Sub-networks (behind an access point/router)">${subOpts}</optgroup>`
+    ? `<optgroup label="${esc(tr('This machine'))}">${localOpts}</optgroup><optgroup label="${esc(tr('Sub-networks (behind an access point/router)'))}">${subOpts}</optgroup>`
     : localOpts;
   const all = list.concat(routed);
   const want = cur || S.lan?.scan?.cidr;
   if (want && all.some((i) => i.cidr === want)) sel.value = want;
-  $('#lanScope').textContent = S.lan?.allowAnyTarget
-    ? 'Targets: any address (-AllowAnyTarget)'
-    : 'Targets limited to private address ranges';
+  $('#lanScope').textContent = S.lan?.allowAnyTarget ? t('lanScopeAny') : t('lanScopePrivate');
   // Hint that sub-networks were detected.
   if (routed.length && !$('#lanSubnetHint')) {
     const h = document.createElement('div');
@@ -1166,8 +1349,7 @@ function renderLanIfaces() {
   }
   const hint = $('#lanSubnetHint');
   if (hint) hint.innerHTML = routed.length
-    ? note('good', `${routed.length} sub-network${routed.length > 1 ? 's' : ''} detected behind another router/AP`,
-        `Pick one in “Subnet to scan” to sweep it: ${routed.map((r) => esc(r.cidr)).join(', ')}. Devices answer only if that router forwards them (bridged AP) rather than hiding them behind NAT.`)
+    ? note('good', t('subnetsFound', { n: routed.length }), t('subnetsFoundBody', { list: routed.map((r) => esc(r.cidr)).join(', ') }))
     : '';
 }
 
@@ -1175,25 +1357,25 @@ function renderLan() {
   const s = S.lan?.scan;
   const tb = $('#lanTbl').tBodies[0];
   if (!s || !s.ok) {
-    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(s?.error || 'Not scanned yet. Press “Scan network”.')}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(s?.error || t('notScanned'))}</td></tr>`;
     return;
   }
   const devs = s.devices || [];
   $('#lanCount').textContent = devs.length;
   $('#lanSwept').textContent = s.swept;
   $('#lanTook').textContent = (s.tookMs / 1000).toFixed(1) + ' s';
-  $('#lanSub').textContent = `${esc(s.cidr)} · via ${esc(s.iface?.name || '')} · scanned ${ago(s.t)}`;
-  $('#lanNote').innerHTML = s.note ? note('warn', 'Subnet is larger than a /24', s.note) : '';
+  $('#lanSub').textContent = t('lanSub', { cidr: s.cidr, iface: s.iface?.name || '', ago: ago(s.t) });
+  $('#lanNote').innerHTML = s.note ? note('warn', tr('Subnet is larger than a /24'), s.note) : '';
 
   tb.innerHTML = devs.map((d) => {
     const tags = [];
-    if (d.role) tags.push(`<span class="tag acc">${esc(d.role)}</span>`);
-    if (d.randomMac) tags.push('<span class="tag" title="Locally administered address: a randomized privacy MAC, not a factory one">random MAC</span>');
-    if (!d.replied) tags.push('<span class="tag warn" title="No ping reply; found in the ARP table">ARP only</span>');
+    if (d.role) tags.push(`<span class="tag acc">${esc(tr(d.role))}</span>`);
+    if (d.randomMac) tags.push(`<span class="tag" title="Locally administered address: a randomized privacy MAC, not a factory one">${esc(tr('random MAC'))}</span>`);
+    if (!d.replied) tags.push(`<span class="tag warn" title="No ping reply; found in the ARP table">${esc(tr('ARP only'))}</span>`);
     const ports = d.ports
       ? (d.ports.length
           ? d.ports.map((p) => `<span class="port-chip" title="${esc(p.banner || '')}"><b>${p.port}</b>${p.service ? ' ' + esc(p.service) : ''}</span>`).join('')
-          : '<span class="muted small">none open</span>')
+          : `<span class="muted small">${esc(tr('none open'))}</span>`)
       : '<span class="muted small">–</span>';
     return `<tr${d.isSelf ? ' class="mine"' : ''}>
       <td class="mono">${esc(d.ip)}</td>
@@ -1203,14 +1385,14 @@ function renderLan() {
       <td>${tags.join(' ')}</td>
       <td class="num">${d.latencyMs === null || d.latencyMs === undefined ? '–' : num(d.latencyMs) + ' ms'}</td>
       <td>${ports}</td>
-      <td class="acts"><button data-ports="${esc(d.ip)}">Ports</button> <button data-tcp="${esc(d.ip)}">TCP</button></td>
+      <td class="acts"><button data-ports="${esc(d.ip)}">${esc(tr('Ports'))}</button> <button data-tcp="${esc(d.ip)}">TCP</button></td>
     </tr>`;
   }).join('');
 }
 
 async function loadLan(refresh) {
   const b = $('#btnLanScan');
-  if (refresh) { b.disabled = true; b.textContent = 'Scanning…'; }
+  if (refresh) { b.disabled = true; b.textContent = t('bScanning'); }
   try {
     const cidr = $('#lanIface').value;
     S.lan = refresh
@@ -1220,9 +1402,9 @@ async function loadLan(refresh) {
     renderLan();
     renderRouterPanel();
   } catch (e) {
-    $('#lanNote').innerHTML = note('bad', 'Network scan failed', e.message);
+    $('#lanNote').innerHTML = note('bad', tr('Network scan failed'), e.message);
   }
-  b.disabled = false; b.textContent = 'Scan network';
+  b.disabled = false; b.textContent = tr('Scan network');
 }
 
 function renderRouterPanel() {
@@ -1260,15 +1442,15 @@ $('#lanTbl').addEventListener('click', async (e) => {
   }
   const btn = e.target; btn.disabled = true; btn.textContent = '…';
   try { await scanPorts(ip, $('#psPorts').value.trim(), true, ip); }
-  catch (err) { $('#lanNote').innerHTML = note('bad', 'Port check failed', err.message); }
-  btn.disabled = false; btn.textContent = 'Ports';
+  catch (err) { $('#lanNote').innerHTML = note('bad', tr('Port check failed'), err.message); }
+  btn.disabled = false; btn.textContent = tr('Ports');
 });
 
 $('#btnPorts').onclick = async () => {
   const b = $('#btnPorts'), host = $('#psHost').value.trim();
-  if (!host) { $('#psOut').innerHTML = note('warn', 'No host', 'Type an address, or press “Ports” on a row above.'); return; }
-  b.disabled = true; b.textContent = 'Checking…';
-  $('#psOut').innerHTML = '<span class="muted small">Opening TCP connections…</span>';
+  if (!host) { $('#psOut').innerHTML = note('warn', tr('No host'), tr('Type an address, or press “Ports” on a row above.')); return; }
+  b.disabled = true; b.textContent = t('bChecking');
+  $('#psOut').innerHTML = `<span class="muted small">${esc(t('openingTcp'))}</span>`;
   try {
     const r = await scanPorts(host, $('#psPorts').value.trim(), $('#psBanner').checked, host);
     const chips = (r.open || []).map((p) =>
@@ -1276,11 +1458,11 @@ $('#btnPorts').onclick = async () => {
     const banners = (r.open || []).filter((p) => p.banner)
       .map((p) => `<b>${p.port}</b>  ${esc(p.banner)}`).join('\n\n');
     $('#psOut').innerHTML =
-      `<div class="small muted" style="margin-bottom:6px">${r.openCount} of ${r.scanned} port(s) open on ${esc(r.target)} · ${(r.tookMs / 1000).toFixed(1)} s</div>`
-      + (chips || '<span class="muted small">No open ports found.</span>')
+      `<div class="small muted" style="margin-bottom:6px">${esc(t('portResult', { open: r.openCount, scanned: r.scanned, target: r.target, sec: (r.tookMs / 1000).toFixed(1) }))}</div>`
+      + (chips || `<span class="muted small">${esc(tr('No open ports found.'))}</span>`)
       + (banners ? `<pre class="out">${banners}</pre>` : '');
-  } catch (e) { $('#psOut').innerHTML = note('bad', 'Port check failed', e.message); }
-  b.disabled = false; b.textContent = 'Check ports';
+  } catch (e) { $('#psOut').innerHTML = note('bad', tr('Port check failed'), e.message); }
+  b.disabled = false; b.textContent = tr('Check ports');
 };
 
 $('#ncView').addEventListener('click', (e) => {
@@ -1293,23 +1475,23 @@ $('#ncView').addEventListener('click', (e) => {
 function renderTcp() {
   const r = S.tcp;
   if (!r) { $('#ncOut').innerHTML = ''; return; }
-  if (!r.connected) { $('#ncOut').innerHTML = note('bad', 'Could not connect', r.error || 'No connection.'); return; }
+  if (!r.connected) { $('#ncOut').innerHTML = note('bad', tr('Could not connect'), r.error || tr('No connection.')); return; }
   const payload = (S.ncView === 'hex' ? r.hex : r.text) || '';
   $('#ncOut').innerHTML =
-    `<div class="small muted" style="margin:10px 0 0">Connected to ${esc(r.target)}:${r.port} in ${num(r.connectMs)} ms · sent ${r.sentBytes} B · received ${r.receivedBytes} B${r.truncated ? ' (truncated)' : ''}</div>`
-    + (payload ? `<pre class="out">${esc(payload)}</pre>` : '<div class="small muted">The service accepted the connection but sent nothing back.</div>');
+    `<div class="small muted" style="margin:10px 0 0">${esc(t('tcpResult', { target: r.target, port: r.port, ms: num(r.connectMs), sent: r.sentBytes, recv: r.receivedBytes, trunc: r.truncated ? t('truncated') : '' }))}</div>`
+    + (payload ? `<pre class="out">${esc(payload)}</pre>` : `<div class="small muted">${esc(tr('The service accepted the connection but sent nothing back.'))}</div>`);
 }
 
 $('#btnTcp').onclick = async () => {
   const b = $('#btnTcp'), host = $('#ncHost').value.trim();
-  if (!host) { $('#ncOut').innerHTML = note('warn', 'No host', 'Type an address, or press “TCP” on a row above.'); return; }
-  b.disabled = true; b.textContent = 'Connecting…';
+  if (!host) { $('#ncOut').innerHTML = note('warn', tr('No host'), tr('Type an address, or press “TCP” on a row above.')); return; }
+  b.disabled = true; b.textContent = t('bConnecting');
   try {
     const r = await post('/api/tcp', { host, port: +$('#ncPort').value, data: $('#ncData').value, readMs: +$('#ncRead').value });
     if (r.ok === false && r.error && !('connected' in r)) throw new Error(r.error);
     S.tcp = r; renderTcp();
-  } catch (e) { $('#ncOut').innerHTML = note('bad', 'TCP connect failed', e.message); }
-  b.disabled = false; b.textContent = 'Connect';
+  } catch (e) { $('#ncOut').innerHTML = note('bad', tr('TCP connect failed'), e.message); }
+  b.disabled = false; b.textContent = tr('Connect');
 };
 
 $('#btnNcHttp').onclick = () => {
@@ -1320,16 +1502,16 @@ $('#btnNcHttp').onclick = () => {
 $('#btnNcCopy').onclick = async () => {
   const h = $('#ncHost').value.trim() || '192.168.1.1', p = +$('#ncPort').value || 80;
   const cmd = `ncat ${h} ${p}\n# no ncat? PowerShell equivalent:\n$c = New-Object Net.Sockets.TcpClient('${h}', ${p}); $s = $c.GetStream()`;
-  try { await navigator.clipboard.writeText(cmd); $('#btnNcCopy').textContent = 'Copied'; }
+  try { await navigator.clipboard.writeText(cmd); $('#btnNcCopy').textContent = t('bCopied'); }
   catch { $('#ncOut').innerHTML = `<pre class="out">${esc(cmd)}</pre>`; }
-  setTimeout(() => { $('#btnNcCopy').textContent = 'Copy shell command'; }, 1600);
+  setTimeout(() => { $('#btnNcCopy').textContent = tr('Copy shell command'); }, 1600);
 };
 
 $('#raUrl').oninput = () => { $('#raOpen').href = $('#raUrl').value || '#'; };
 
 $('#btnRouter').onclick = async () => {
   const b = $('#btnRouter');
-  b.disabled = true; b.textContent = 'Signing in…';
+  b.disabled = true; b.textContent = t('bSigningIn');
   try {
     const r = await post('/api/router/check', { url: $('#raUrl').value.trim() || null });
     if (!r.ok) throw new Error(r.error || 'Sign-in failed');
@@ -1343,7 +1525,7 @@ $('#btnRouter').onclick = async () => {
     const rows = [
       ['Admin URL', r.url],
       ['Login method', SCHEME[r.scheme] || r.scheme],
-      ['Signed in', r.loginAttempted ? (r.loggedIn ? 'yes' : 'no') : 'not attempted'],
+      ['Signed in', r.loginAttempted ? (r.loggedIn ? tr('yes') : tr('no')) : tr('not attempted')],
       ['Response', `${r.status} ${r.statusText || ''}`.trim()],
       ['Page title', r.title],
       ['Server header', r.server],
@@ -1352,10 +1534,10 @@ $('#btnRouter').onclick = async () => {
       ['Lockout', r.lockingTime ? r.lockingTime + ' s' : null]
     ].filter(([, v]) => v !== null && v !== undefined && v !== '');
     const lvl = r.loggedIn ? 'ok' : (r.loginAttempted ? 'bad' : 'warn');
-    $('#raOut').innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono">${esc(v)}</dd>`).join('')}</dl>`
-      + note(lvl, r.loggedIn ? 'Signed in' : 'Not signed in', r.hint || '');
-  } catch (e) { $('#raOut').innerHTML = note('bad', 'Router sign-in failed', e.message); }
-  b.disabled = false; b.textContent = 'Sign in to router';
+    $('#raOut').innerHTML = `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd class="mono">${esc(v)}</dd>`).join('')}</dl>`
+      + note(lvl, r.loggedIn ? tr('Signed in') : tr('Not signed in'), r.hint || '');
+  } catch (e) { $('#raOut').innerHTML = note('bad', tr('Router sign-in failed'), e.message); }
+  b.disabled = false; b.textContent = tr('Sign in to router');
 };
 
 // The server copies the credential from its own process, so the password is never sent here.
@@ -1364,9 +1546,9 @@ async function clipCred(what, btn, label) {
   const old = btn.textContent;
   try {
     const r = await post('/api/router/clip', { what });
-    btn.textContent = r.ok ? `${label} copied` : 'Failed';
-    if (!r.ok) $('#raOut').innerHTML = note('bad', 'Could not copy', r.error || 'Clipboard unavailable.');
-  } catch (e) { btn.textContent = 'Failed'; $('#raOut').innerHTML = note('bad', 'Could not copy', e.message); }
+    btn.textContent = r.ok ? `${tr(label)} ${tr('copied')}` : t('bFailed');
+    if (!r.ok) $('#raOut').innerHTML = note('bad', tr('Could not copy'), r.error || tr('Clipboard unavailable.'));
+  } catch (e) { btn.textContent = t('bFailed'); $('#raOut').innerHTML = note('bad', tr('Could not copy'), e.message); }
   setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1800);
 }
 $('#btnRaUser').onclick = (e) => clipCred('login', e.currentTarget, 'Username');
@@ -1388,14 +1570,14 @@ function sigLevel(rssi) {
 function renderTraffic() {
   const r = S.traffic;
   const tb = $('#trafTbl').tBodies[0];
-  if (!r) { tb.innerHTML = '<tr><td colspan="8" class="muted">Press “Start monitoring”.</td></tr>'; return; }
+  if (!r) { tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(t('pressStartMon'))}</td></tr>`; return; }
   if (!r.ok) {
-    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(r.error || 'No data.')}</td></tr>`;
-    $('#trafNote').innerHTML = note('warn', 'Router not queried', r.error || '');
+    tb.innerHTML = `<tr><td colspan="8" class="muted">${esc(r.error || tr('No data.'))}</td></tr>`;
+    $('#trafNote').innerHTML = note('warn', tr('Router not queried'), r.error || '');
     return;
   }
   $('#trafNote').innerHTML = '';
-  $('#trafWhen').textContent = 'updated ' + fmtTime(r.t);
+  $('#trafWhen').textContent = t('trafUpdated', { time: fmtTime(r.t) });
 
   // The WAN/uplink interface is the one actually carrying internet traffic (IF1 on ZTE).
   const wan = (r.interfaces || []).find((i) => i.status === '0') || (r.interfaces || [])[0];
@@ -1403,7 +1585,7 @@ function renderTraffic() {
   $('#trafWanUp').textContent = wan ? fmtRate(wan.upKbps) : '–';
   const pc = (r.local || []).find((l) => l.downKbps !== null) || (r.local || [])[0];
   $('#trafPc').textContent = pc ? `${fmtRate(pc.downKbps)} ↓ / ${fmtRate(pc.upKbps)} ↑` : '–';
-  $('#trafSub').textContent = `${(r.clients || []).length} Wi-Fi client(s)`;
+  $('#trafSub').textContent = t('trafSub', { n: (r.clients || []).length });
 
   const rows = (r.clients || []).slice().sort((a, b) => (b.rxRateKbps || 0) - (a.rxRateKbps || 0));
   tb.innerHTML = rows.length ? rows.map((c) => {
@@ -1413,19 +1595,19 @@ function renderTraffic() {
       <td class="ssid">${c.hostname ? esc(c.hostname) : '<span class="muted">(unknown)</span>'}
         ${c.ssid ? `<span class="muted small">· ${esc(c.ssid)}</span>` : ''}</td>
       <td class="mono">${esc(c.ip)}<br><span class="muted small">${esc(c.mac)}</span></td>
-      <td>${esc(c.mode || '')}${c.width ? ' · ' + esc(c.width) : ''}${old ? ' <span class="tag warn">slow</span>' : ''}</td>
+      <td>${esc(c.mode || '')}${c.width ? ' · ' + esc(c.width) : ''}${old ? ` <span class="tag warn">${esc(tr('slow'))}</span>` : ''}</td>
       <td>${badge(sigLevel(c.rssi), c.rssi === null ? '–' : c.rssi + ' dBm')}</td>
       <td class="num">${c.snr === null || c.snr === undefined ? '–' : c.snr + ' dB'}</td>
       <td class="num">${fmtRate(c.rxRateKbps)}</td>
       <td class="num">${fmtRate(c.txRateKbps)}</td>
       <td>${c.linkSec ? (h ? h + 'h ' : '') + m + 'm' : '–'}</td>
     </tr>`;
-  }).join('') : '<tr><td colspan="8" class="muted">No Wi-Fi clients reported (wired devices are not listed here).</td></tr>';
+  }).join('') : `<tr><td colspan="8" class="muted">${esc(tr('No Wi-Fi clients reported (wired devices are not listed here).'))}</td></tr>`;
 }
 
 async function pollTraffic() {
   try { S.traffic = await api('/api/traffic'); renderTraffic(); }
-  catch (e) { $('#trafNote').innerHTML = note('bad', 'Could not read traffic', e.message); }
+  catch (e) { $('#trafNote').innerHTML = note('bad', tr('Could not read traffic'), e.message); }
 }
 $('#btnTraf').onclick = () => {
   const b = $('#btnTraf');
